@@ -91,6 +91,7 @@ private:
     void refreshRateLabel (int module);
     void commitRate (int module);   // Rate knob -> Hz or division
     void toggleAbout();
+    void refreshColours();
     void rollRandom();
 
     void timerCallback() override;
@@ -118,17 +119,18 @@ private:
 
             // Drill on the left, the title text right next to it.
             const float glyphW = juce::jmin (b.getHeight() - 2.0f, 64.0f);
-            auto glyph = b.removeFromLeft (glyphW + 14.0f)
+            auto glyph = b.removeFromLeft (glyphW + 6.0f)
                           .withSizeKeepingCentre (glyphW, glyphW - 6.0f);
+            glyph.translate (-8.0f, 0.0f);
 
             const auto& img = drillImage();
             if (img.isValid())
                 g.drawImage (img, glyph, juce::RectanglePlacement::centred, false);
             else
                 tmTheme::drawTrepanGlyph (g, glyph,
-                                          over ? tmTheme::metalHi : tmTheme::text.withAlpha (0.88f));
+                                          over ? tmTheme::metalHi() : tmTheme::text().withAlpha (0.88f));
 
-            g.setColour (over ? tmTheme::metalHi : tmTheme::text);
+            g.setColour (over ? tmTheme::metalHi() : tmTheme::text());
             g.setFont (juce::Font (juce::FontOptions ("DejaVu Serif",
                                                       juce::jlimit (30.0f, 50.0f,
                                                                     b.getHeight() * 0.72f),
@@ -182,8 +184,24 @@ private:
         AboutCard();
         void paint (juce::Graphics&) override;
         void resized() override;
+        void mouseDown (const juce::MouseEvent& e) override
+        {
+            if (e.mods.isPopupMenu()) { if (onSchemeToggle) onSchemeToggle(); }
+            else                      { if (onClose) onClose(); }
+        }
         std::function<void()> onClose;
-        void mouseDown (const juce::MouseEvent&) override { if (onClose) onClose(); }
+        std::function<void()> onSchemeToggle;
+
+        // Re-reads palette-dependent colours after a scheme switch.
+        void applyScheme()
+        {
+            title.setColour (juce::Label::textColourId, tmTheme::text());
+            infoLines.setColour (juce::Label::textColourId, tmTheme::text());
+            webPrefix.setColour (juce::Label::textColourId, tmTheme::text());
+            link.setColour (juce::Label::textColourId, tmTheme::tremColour());
+            logo.repaint();
+            repaint();
+        }
     private:
         // Logo drawn from the same embedded drill used by the title button.
         class DrillLogo final : public juce::Component
@@ -194,9 +212,9 @@ private:
                 auto b = getLocalBounds().toFloat();
                 const auto& img = TitleButton::drillImage();
                 if (img.isValid())
-                    g.drawImage (img, b, juce::RectanglePlacement::centred, false);
+                    g.drawImage (img, b, juce::RectanglePlacement::fillDestination, false);
                 else
-                    tmTheme::drawTrepanGlyph (g, b, tmTheme::text);
+                    tmTheme::drawTrepanGlyph (g, b, tmTheme::text());
             }
         };
         DrillLogo           logo;
