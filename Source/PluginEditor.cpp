@@ -421,12 +421,11 @@ TrePanEditor::AboutCard::AboutCard()
     addAndMakeVisible (title);
 
     // Update this block with every release.
-    // The website is not listed here: it is a separate clickable line below.
+    // Website sits on its own line directly under Author; the link itself is a
+    // separate HyperlinkButton sharing that line, so the row stays on the grid.
     const juce::String info =
-        "Version: 1.1.0\n"
-        "Author: Eoin Gairleog aka Omega9\n"
-        "Framework: JUCE 9.0.6 (C++17)\n"
-        "Vibes: GigaChat Reason";
+        "Version: 1.2.0\n"
+        "Author: Eoin Gairleog aka Omega9";
 
     infoLines.setText (info, juce::dontSendNotification);
     infoLines.setFont (juce::Font (juce::FontOptions (13.5f)));
@@ -434,7 +433,18 @@ TrePanEditor::AboutCard::AboutCard()
     infoLines.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLines);
 
-    // Standalone clickable link below the list.
+    webTail.setText ("Framework: JUCE 9.0.6 (C++17)\nVibes: GigaChat Reason",
+                     juce::dontSendNotification);
+    webTail.setFont (juce::Font (juce::FontOptions (13.5f)));
+    webTail.setColour (juce::Label::textColourId, tmTheme::text);
+    webTail.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (webTail);
+
+    webPrefix.setFont (juce::Font (juce::FontOptions (13.5f)));
+    webPrefix.setColour (juce::Label::textColourId, tmTheme::text);
+    webPrefix.setJustificationType (juce::Justification::centredLeft);
+    addAndMakeVisible (webPrefix);
+
     link.setButtonText ("https://omega9.web.app");
     link.setColour (juce::HyperlinkButton::textColourId, tmTheme::tremColour);
     link.setFont (juce::Font (juce::FontOptions (13.5f)), false);
@@ -455,14 +465,18 @@ void TrePanEditor::AboutCard::resized()
 {
     auto a = getLocalBounds().reduced (20, 16);
     title.setBounds (a.removeFromTop (34));
-    a.removeFromTop (4);
+    a.removeFromTop (6);
 
-    // Link row sits at the bottom, the data above it.
-    auto linkRow = a.removeFromBottom (24);
-    a.removeFromBottom (8);
+    // Every row uses the same line height, so the Website link is level with
+    // the text above and below it.
+    constexpr int rowH = 18;
+    auto row = [&a] { return a.removeFromTop (rowH); };
 
-    infoLines.setBounds (a.getX(), a.getY(), a.getWidth(), a.getHeight());
-    link.setBounds (linkRow.getX() - 4, linkRow.getY(), linkRow.getWidth(), linkRow.getHeight());
+    infoLines.setBounds (row());                 // Version, Author
+    auto web = row();                            // Website: + clickable link
+    webPrefix.setBounds (web.removeFromLeft (62));
+    link.setBounds (web);
+    webTail.setBounds (a.removeFromTop (rowH * 2));
 }
 
 void TrePanEditor::DiceButton::paintButton (juce::Graphics& g, bool over, bool down)

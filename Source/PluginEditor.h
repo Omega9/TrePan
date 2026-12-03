@@ -125,7 +125,11 @@ private:
         void mouseDown (const juce::MouseEvent&) override { if (onClose) onClose(); }
     private:
         juce::Label         title { {}, "TrePan" };
-        juce::Label         infoLines;    // Version, Author
+        juce::Label         infoLines;    // Version, Author, Framework, Vibes
+        // Website row: the link shares the exact line of a normal text label,
+        // so it sits on the grid instead of floating at the bottom of the card.
+        juce::Label         webPrefix { {}, "Website:" };
+        juce::Label         webTail;      // Framework and Vibes, below the link row
         juce::HyperlinkButton link { "https://omega9.web.app", juce::URL ("https://omega9.web.app") };
     };
     AboutCard aboutCard;
