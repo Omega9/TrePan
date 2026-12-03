@@ -1,0 +1,183 @@
+#pragma once
+
+#include "PluginProcessor.h"
+#include "LookAndFeel.h"
+
+// =============================================================================
+//  TrePan graphical user interface.
+//  Three sections (Tremolo / Auto-Pan / Doppler) with their own LFO views,
+//  plus a shared stage above them: the dot moves across the panorama (Auto-Pan)
+//  and pulses with level (Tremolo). The path line shows the pan law.
+// =============================================================================
+class TrePanEditor final : public juce::AudioProcessorEditor,
+                                 private juce::Timer
+{
+public:
+    explicit TrePanEditor (TrePanProcessor&);
+    ~TrePanEditor() override = default;
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+
+private:
+    // Shared visualiser: the pan-law path and the moving dot.
+    class StageView final : public juce::Component
+    {
+    public:
+        explicit StageView (TrePanProcessor& p) : proc (p) {}
+        void paint (juce::Graphics&) override;
+
+        // State pushed from the editor timer.
+        struct Live
+        {
+            float panPos   = 0.0f;   // [-1;1]
+            float tremGain = 1.0f;   // [0;1]
+            bool  tremOn   = true;
+            bool  panOn    = true;
+        };
+        void setLive (const Live& l) { live = l; repaint (); }
+
+    private:
+        TrePanProcessor& proc;
+        Live live;
+    };
+
+    // LFO view for one module:
+    // waveform (Random as steps) and the current phase.
+    class LFOView final : public juce::Component
+    {
+    public:
+        explicit LFOView (TrePanProcessor& p) : proc (p) {}
+        void paint (juce::Graphics&) override;
+
+        struct Live
+        {
+            int   wave  = 0;
+            float phase = 0.0f;
+            bool  on    = true;
+            juce::Colour colour;
+            juce::String title;
+        };
+        void setLive (const Live& l) { live = l; repaint (); }
+
+    private:
+        TrePanProcessor& proc;
+        Live live;
+    };
+
+    class MeterView final : public juce::Component
+    {
+    public:
+        explicit MeterView (TrePanProcessor& p) : proc (p) {}
+        void paint (juce::Graphics&) override;
+    private:
+        TrePanProcessor& proc;
+        float smoothL = 0.0f, smoothR = 0.0f;
+    };
+
+    struct Dial
+    {
+        juce::Slider      slider;
+        juce::Label       label;
+        std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attach;
+    };
+
+    void setupDial (Dial&, const juce::String& id, const juce::String& name, juce::Colour accent);
+    void layoutDial (Dial&, juce::Rectangle<int>);
+    void makeLabel (juce::Label&, const juce::String& text);
+    void refreshRateLabel (int module);
+    void commitRate (int module);   // Rate knob -> Hz or division
+    void toggleAbout();
+    void rollRandom();
+
+    void timerCallback() override;
+
+    TrePanProcessor& processor;
+    TMLookAndFeel lnf;
+
+    // Title is a button: clicking it shows the About card.
+    class TitleButton final : public juce::Button
+    {
+    public:
+        TitleButton() : juce::Button ("about") { setTooltip ("About Omega9 TrePan"); }
+        void paintButton (juce::Graphics& g, bool over, bool) override
+        {
+            auto b = getLocalBounds().toFloat();
+            g.setColour (over ? tmTheme::text : tmTheme::text.withAlpha (0.92f));
+            g.setFont (juce::Font (juce::FontOptions (34.0f, juce::Font::bold)));
+            g.drawText ("TrePan", b, juce::Justification::centredLeft, false);
+        }
+    };
+
+    TitleButton titleButton;
+
+    // About card: a regular child component drawn above everything else;
+    // closed by clicking the title or the empty area of the card.
+    class AboutCard final : public juce::Component
+    {
+    public:
+        AboutCard();
+        void paint (juce::Graphics&) override;
+        void resized() override;
+        std::function<void()> onClose;
+        void mouseDown (const juce::MouseEvent&) override { if (onClose) onClose(); }
+    private:
+        juce::Label         title { {}, "TrePan" };
+        juce::Label         infoLines;    // Version, Author
+        juce::HyperlinkButton link { "https://omega9.web.app", juce::URL ("https://omega9.web.app") };
+    };
+    AboutCard aboutCard;
+
+    // Dice button: randomises parameters to usable values.
+    class DiceButton final : public juce::Button
+    {
+    public:
+        DiceButton() : juce::Button ("dice") { setTooltip ("Randomise settings"); }
+        void paintButton (juce::Graphics& g, bool over, bool) override;
+    };
+    DiceButton diceButton;
+    juce::TextButton   resetPhaseButton { "Reset Phase" };
+    juce::ComboBox     retrigBox;
+    juce::ComboBox     edgeBox;
+    // Tooltips: shown after 1.2 s with this compact LookAndFeel.
+    juce::TooltipWindow tooltip { this, 1200 };
+
+    struct Section
+    {
+        juce::String     name;
+        juce::Colour     accent;
+        juce::ToggleButton on { "ON" };
+        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> onAttach;
+
+        Dial depth, rate, phase;
+        juce::Label    waveformLabel;
+        juce::ComboBox waveform;
+        // Free / Beat switch sits right below the Rate knob. The Rate knob is
+        // Hz in Free mode and a musical division in Beat mode.
+        juce::ToggleButton timingOn;
+        int            divIndex = 2;   // current division (1/4 by default)
+
+        std::unique_ptr<juce::Component> extraA;
+        std::unique_ptr<juce::Component> extraB;
+        std::unique_ptr<Dial>            extraDialA;
+        std::unique_ptr<Dial>            extraDialB;
+        juce::Label  extraLabelA, extraLabelB;
+        juce::Label  nameLabel;   // module name inside the section
+        juce::Label  onLabel;     // label next to the enable switch
+
+        std::unique_ptr<LFOView> view;   // per-module LFO view
+    };
+
+    std::array<Section, tmod::NumModules> sections;
+
+    Dial wet, dry, inGain, outGain;
+    std::unique_ptr<Dial> panLawDial;
+    MeterView meter;
+    StageView stage;
+
+    juce::Rectangle<int> sectionsArea[tmod::NumModules];
+    juce::Rectangle<int> bottomArea;
+    juce::Rectangle<int> stageArea;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (TrePanEditor)
+};

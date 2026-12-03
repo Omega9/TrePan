@@ -1,0 +1,38 @@
+# --- Сборка ---
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+.ninja_deps
+.ninja_log
+*.ninja
+juce_vst3_helper
+*_artefacts/
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.vst3/
+*.clap/
+*.app/
+
+# --- Вендорная копия JUCE (в git не храним) ---
+JUCE/
+
+# --- Готовые сборки и архивы ---
+dist/
+releases/
+*.tar.gz
+*.zip
+
+# --- IDE и ОС ---
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db

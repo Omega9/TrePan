@@ -1,0 +1,125 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Вендорной копии JUCE в репозитории нет — тянем её из сети.
+  JUCE_BRANCH: master
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libasound2-dev libfreetype6-dev \
+            libfontconfig1-dev libx11-dev libxext-dev libxinerama-dev libxrandr-dev \
+            libxcursor-dev libxcomposite-dev libgl1-mesa-dev libcurl4-openssl-dev
+
+      - name: Fetch JUCE
+        run: git clone --depth 1 --branch ${{ env.JUCE_BRANCH }} https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release -j
+
+      - name: Package
+        run: |
+          mkdir -p out
+          cp -r build/TrePan_artefacts/Release/VST3/TrePan.vst3 out/
+          cp build/TrePan_artefacts/Release/Standalone/TrePan out/TrePan-standalone
+          tar -czf TrePan-${GITHUB_REF_NAME:-dev}-linux-x86_64.tar.gz -C out .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrePan-linux-x86_64
+          path: TrePan-*-linux-x86_64.tar.gz
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch JUCE
+        run: git clone --depth 1 --branch ${{ env.JUCE_BRANCH }} https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build
+        run: cmake --build build --config Release -j
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item -Recurse "build/TrePan_artefacts/Release/VST3/TrePan.vst3" out/
+          Copy-Item "build/TrePan_artefacts/Release/Standalone/TrePan.exe" "out/TrePan-standalone.exe"
+          Compress-Archive -Path "out/*" -DestinationPath "TrePan-${{ github.ref_name }}-windows-x64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrePan-windows-x64
+          path: TrePan-*-windows-x64.zip
+
+  macOS:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch JUCE
+        run: git clone --depth 1 --branch ${{ env.JUCE_BRANCH }} https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Configure
+        run: cmake -S . -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build
+        run: cmake --build build --config Release -j
+
+      - name: Package
+        run: |
+          mkdir -p out
+          cp -R build/TrePan_artefacts/Release/VST3/TrePan.vst3 out/
+          cp -R build/TrePan_artefacts/Release/Standalone/TrePan.app out/
+          tar -czf TrePan-${GITHUB_REF_NAME:-dev}-macOS-universal.tar.gz -C out .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrePan-macOS-universal
+          path: TrePan-*-macOS-universal.tar.gz
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ linux, windows, macOS ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Source archive
+        run: |
+          git archive --format=tar.gz --prefix=TrePan-$GITHUB_REF_NAME/ \
+            -o TrePan-$GITHUB_REF_NAME-src.tar.gz HEAD
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/*
+            TrePan-*-src.tar.gz
+          generate_release_notes: true
