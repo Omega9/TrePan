@@ -2,6 +2,8 @@
 
 Комбинированный эффект для DAW: Tremolo + Auto-Pan + Doppler.
 
+![Интерфейс TrePan](docs/screenshot.webp)
+
 
 | Папка | Что это |
 |---|---|

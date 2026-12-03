@@ -2,6 +2,8 @@
 
 A combined modulation effect for DAWs: Tremolo + Auto-Pan + Doppler.
 
+![TrePan interface](docs/screenshot.webp)
+
 | Directory | Contents |
 |---|---|
 | `Source/`, `CMakeLists.txt`, `CMakePresets.json` | JUCE 9 (C++17) plugin sources; opens in Visual Studio / Xcode / CLion and any CMake-capable IDE |

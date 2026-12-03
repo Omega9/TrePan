@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Pinned JUCE release. Override with -DJUCE_VERSION=<tag>.
 set(JUCE_VERSION "9.0.6" CACHE STRING "JUCE git tag to fetch")
 
-project(TrePan VERSION 1.3.0 LANGUAGES C CXX)
+project(TrePan VERSION 1.3.5 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
