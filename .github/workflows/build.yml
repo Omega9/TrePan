@@ -7,10 +7,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-env:
-  # Вендорной копии JUCE в репозитории нет — тянем её из сети.
-  JUCE_BRANCH: master
-
 jobs:
   linux:
     runs-on: ubuntu-22.04
@@ -24,9 +20,6 @@ jobs:
             libfontconfig1-dev libx11-dev libx11-xcb-dev libxext-dev libxinerama-dev \
             libxrandr-dev libxcursor-dev libxcomposite-dev libxi-dev libgl1-mesa-dev \
             libcurl4-openssl-dev
-
-      - name: Fetch JUCE
-        run: git clone --depth 1 --branch ${{ env.JUCE_BRANCH }} https://github.com/juce-framework/JUCE.git JUCE
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -51,9 +44,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch JUCE
-        run: git clone --depth 1 --branch ${{ env.JUCE_BRANCH }} https://github.com/juce-framework/JUCE.git JUCE
-
       - name: Configure
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 
@@ -77,9 +67,6 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Fetch JUCE
-        run: git clone --depth 1 --branch ${{ env.JUCE_BRANCH }} https://github.com/juce-framework/JUCE.git JUCE
 
       - name: Configure
         run: cmake -S . -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"

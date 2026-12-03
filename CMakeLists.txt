@@ -1,24 +1,40 @@
 cmake_minimum_required(VERSION 3.22)
 
+# Pinned JUCE release. Override with -DJUCE_VERSION=<tag>.
+set(JUCE_VERSION "9.0.6" CACHE STRING "JUCE git tag to fetch")
+
 project(TrePan VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # --- JUCE -------------------------------------------------------------------
-# Default: use the vendored copy in JUCE/ next to the project.
-# To build against an external JUCE: cmake -S . -B build -DJUCE_DIR=/path/to/JUCE
+# JUCE is fetched from git at JUCE_VERSION (9.0.6 by default) unless a local
+# checkout is supplied with -DJUCE_DIR=/path/to/JUCE.
+include(FetchContent)
+
 if (NOT DEFINED JUCE_DIR)
-  set(JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/JUCE")
+  set(JUCE_DIR "${CMAKE_BINARY_DIR}/_deps/JUCE-src")
+  if (NOT EXISTS "${JUCE_DIR}/CMakeLists.txt")
+    FetchContent_Declare(JUCE
+      GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+      GIT_TAG        ${JUCE_VERSION}
+      GIT_SHALLOW    TRUE)
+    FetchContent_MakeAvailable(JUCE)
+    set(JUCE_DIR "${juce_SOURCE_DIR}")
+  endif()
 endif()
 
 if (NOT EXISTS "${JUCE_DIR}/CMakeLists.txt")
   message(FATAL_ERROR
     "JUCE not found at '${JUCE_DIR}'.\n"
-    "Pass -DJUCE_DIR=<path to JUCE> or unpack JUCE into the JUCE/ folder.")
+    "Pass -DJUCE_DIR=<path to JUCE> or let CMake fetch it from git.")
 endif()
 
-add_subdirectory("${JUCE_DIR}" JUCE)
+if (EXISTS "${JUCE_DIR}/CMakeLists.txt")
+  message(STATUS "Using JUCE at ${JUCE_DIR}")
+  add_subdirectory("${JUCE_DIR}" JUCE)
+endif()
 
 # --- Plugin -----------------------------------------------------------------
 juce_add_plugin(TrePan
