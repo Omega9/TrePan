@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "LookAndFeel.h"
+#include <BinaryData.h>
 
 // =============================================================================
 //  TrePan graphical user interface.
@@ -90,6 +91,7 @@ private:
     void refreshRateLabel (int module);
     void commitRate (int module);   // Rate knob -> Hz or division
     void toggleAbout();
+    void refreshColours();
     void rollRandom();
 
     void timerCallback() override;
@@ -97,17 +99,69 @@ private:
     TrePanProcessor& processor;
     TMLookAndFeel lnf;
 
+    // The drill, cut out and embedded as WebP (alpha preserved, ~65 % smaller
+    // than the equivalent PNG).
+    static const juce::Image& drillImage()
+    {
+        static const juce::Image img = juce::ImageCache::getFromMemory (
+            BinaryData::drill_96_webp, BinaryData::drill_96_webpSize);
+        return img;
+    }
+
+    // One routine draws the drill and the wordmark, used by the header button
+    // and by the About card, so the two can never differ.
+    static void paintLogoBlock (juce::Graphics& g, juce::Rectangle<float> b,
+                                juce::Colour c, bool brightGlyph)
+    {
+        // Plain left-to-right flow: glyph, one space, wordmark. Nothing is
+        // overlapped or shifted back, so the two simply sit side by side.
+        const auto font = juce::Font (juce::FontOptions ("DejaVu Serif",
+                                                         juce::jlimit (30.0f, 50.0f,
+                                                                       b.getHeight() * 0.72f),
+                                                         juce::Font::bold));
+
+        // Measured against the reference: the drill is roughly one text cap
+        // height wide, and the gap to the wordmark is about a third of it.
+        const juce::String word ("TrePan");
+        const float glyphH = juce::jlimit (30.0f, 62.0f, b.getHeight() * 0.95f);
+        const float aspect = drillImage().isValid()
+                               ? (float) drillImage().getWidth() / (float) juce::jmax (1, drillImage().getHeight())
+                               : 0.52f;
+        const float glyphW = glyphH * aspect;
+        const float space  = glyphH * 0.22f;
+        const float textW  = (float) juce::GlyphArrangement::getStringWidthInt (font, word);
+
+        // Left-aligned like the reference, not centred in the whole button.
+        const float totalW = glyphW + space + textW;
+        const float x0 = b.getX() + 2.0f;
+
+        auto glyph = juce::Rectangle<float> (x0, b.getCentreY() - glyphH * 0.5f, glyphW, glyphH);
+
+        const auto& img = drillImage();
+        if (img.isValid())
+            g.drawImage (img, glyph, juce::RectanglePlacement::centred, false);
+        else
+            tmTheme::drawTrepanGlyph (g, glyph,
+                                      brightGlyph ? tmTheme::metalHi() : c.withAlpha (0.88f));
+
+        g.setColour (brightGlyph ? tmTheme::metalHi() : c);
+        g.setFont (font);
+        g.drawText (word,
+                    juce::Rectangle<float> (x0 + glyphW + space,
+                                            b.getY(), textW + 4.0f, b.getHeight()),
+                    juce::Justification::centredLeft, false);
+    }
+
     // Title is a button: clicking it shows the About card.
     class TitleButton final : public juce::Button
     {
     public:
-        TitleButton() : juce::Button ("about") { setTooltip ("About Omega9 TrePan"); }
+        TitleButton() : juce::Button ("about") { setTooltip ("About TrePan"); }
+
         void paintButton (juce::Graphics& g, bool over, bool) override
         {
-            auto b = getLocalBounds().toFloat();
-            g.setColour (over ? tmTheme::text : tmTheme::text.withAlpha (0.92f));
-            g.setFont (juce::Font (juce::FontOptions (34.0f, juce::Font::bold)));
-            g.drawText ("TrePan", b, juce::Justification::centredLeft, false);
+            const auto b = getLocalBounds().toFloat().reduced (0.0f, 1.0f);
+            paintLogoBlock (g, b, over ? tmTheme::metalHi() : tmTheme::text(), over);
         }
     };
 
@@ -155,9 +209,35 @@ private:
         AboutCard();
         void paint (juce::Graphics&) override;
         void resized() override;
+        void mouseDown (const juce::MouseEvent& e) override
+        {
+            if (e.mods.isPopupMenu()) { if (onSchemeToggle) onSchemeToggle(); }
+            else                      { if (onClose) onClose(); }
+        }
         std::function<void()> onClose;
-        void mouseDown (const juce::MouseEvent&) override { if (onClose) onClose(); }
+        std::function<void()> onSchemeToggle;
+
+        // Re-reads palette-dependent colours after a scheme switch.
+        void applyScheme()
+        {
+            title.setColour (juce::Label::textColourId, tmTheme::text());
+            infoLines.setColour (juce::Label::textColourId, tmTheme::text());
+            webPrefix.setColour (juce::Label::textColourId, tmTheme::text());
+            link.setColour (juce::Label::textColourId, tmTheme::tremColour());
+            logo.repaint();
+            repaint();
+        }
     private:
+        // Same drill and wordmark as the header, drawn by the shared routine.
+        class DrillLogo final : public juce::Component
+        {
+        public:
+            void paint (juce::Graphics& g) override
+            {
+                paintLogoBlock (g, getLocalBounds().toFloat(), tmTheme::text(), false);
+            }
+        };
+        DrillLogo           logo;
         juce::Label         title { {}, "TrePan" };
         juce::Label         infoLines;    // Version, Author, Framework, Vibes
         // Website row: the link shares the exact line of a normal text label,
@@ -173,7 +253,21 @@ private:
     {
     public:
         DiceButton() : juce::Button ("dice") { setTooltip ("Randomise settings"); }
+
+        // Shows a real die face; the value changes on every press together with
+        // the parameters, so the button reports what was rolled.
+        void roll()
+        {
+            face = 1 + juce::Random::getSystemRandom().nextInt (6);
+            repaint();
+        }
+
+        int getFace() const noexcept { return face; }
+
         void paintButton (juce::Graphics& g, bool over, bool) override;
+
+    private:
+        int face = 6;
     };
     DiceButton diceButton;
     juce::TextButton   resetPhaseButton { "Reset Phase" };

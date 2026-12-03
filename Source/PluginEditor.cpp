@@ -9,7 +9,7 @@ using namespace tmod;
 namespace
 {
 constexpr int BaseWidth  = 1000;
-constexpr int BaseHeight = 700;
+constexpr int BaseHeight = 718;
 
 inline juce::Font uiFont (float size, bool bold = false)
 {
@@ -63,12 +63,27 @@ inline float shapeValue (int wave, float t)
 void TrePanEditor::StageView::paint (juce::Graphics& g)
 {
     auto full = getLocalBounds().toFloat().reduced (1.0f);
-    g.setColour (tmTheme::bg.brighter (0.03f));
-    g.fillRoundedRectangle (full, 8.0f);
-    g.setColour (tmTheme::stroke);
-    g.drawRoundedRectangle (full, 8.0f, 1.0f);
 
-    auto inner = full.reduced (18.0f, 10.0f);
+    // Metal bezel: warm pewter band, highlight on the top edge, shadow below.
+    juce::ColourGradient bez (tmTheme::metalHi().withAlpha (0.22f), full.getX(), full.getY(),
+                              tmTheme::metalLo().withAlpha (0.80f), full.getX(), full.getBottom(),
+                              false);
+    g.setGradientFill (bez);
+    g.fillRoundedRectangle (full, 9.0f);
+    g.setColour (tmTheme::stroke().brighter (0.18f));
+    g.drawRoundedRectangle (full.reduced (0.5f), 9.0f, 1.0f);
+
+    // Inset glass: darker than the panel, with a soft vignette at the edges.
+    auto glass = full.reduced (4.0f, 5.0f);
+    juce::ColourGradient glassFill (tmTheme::bg().darker (0.35f), glass.getX(), glass.getY(),
+                                    tmTheme::bg().brighter (0.06f), glass.getX(), glass.getBottom(),
+                                    false);
+    g.setGradientFill (glassFill);
+    g.fillRoundedRectangle (glass, 6.0f);
+    g.setColour (tmTheme::metalLo().withAlpha (0.65f));
+    g.drawRoundedRectangle (glass.reduced (0.5f), 6.0f, 1.0f);
+
+    auto inner = glass.reduced (16.0f, 8.0f);
     inner.removeFromBottom (14.0f);   // room for the L / C / R labels
 
     // Level is shown relative to zero: 0 dB is the vertical centre,
@@ -82,7 +97,7 @@ void TrePanEditor::StageView::paint (juce::Graphics& g)
     };
 
     // Grid and the L / C / R labels
-    g.setColour (tmTheme::stroke.withAlpha (0.55f));
+    g.setColour (tmTheme::stroke().withAlpha (0.55f));
     for (int k = 0; k <= 4; ++k)
     {
         const float x = inner.getX() + inner.getWidth() * (float) k / 4.0f;
@@ -94,10 +109,10 @@ void TrePanEditor::StageView::paint (juce::Graphics& g)
         g.drawHorizontalLine ((int) y, inner.getX(), inner.getRight());
     }
     // The zero line is brighter.
-    g.setColour (tmTheme::stroke.withAlpha (0.95f));
+    g.setColour (tmTheme::stroke().withAlpha (0.95f));
     g.drawHorizontalLine ((int) inner.getCentreY(), inner.getX(), inner.getRight());
     g.setFont (uiFont (9.5f));
-    g.setColour (tmTheme::textDim.withAlpha (0.8f));
+    g.setColour (tmTheme::textDim().withAlpha (0.8f));
     g.drawText ("L", juce::Rectangle<float> (inner.getX() - 14.0f, inner.getBottom() + 1.0f, 12.0f, 12.0f),
                 juce::Justification::centredLeft, false);
     g.drawText ("C", juce::Rectangle<float> (panX (0.0f) - 6.0f, inner.getBottom() + 1.0f, 12.0f, 12.0f),
@@ -134,10 +149,10 @@ void TrePanEditor::StageView::paint (juce::Graphics& g)
     }
 
     // Path shadow and the path itself
-    g.setColour (tmTheme::panColour.withAlpha (0.18f));
+    g.setColour (tmTheme::panColour().withAlpha (0.18f));
     g.strokePath (path, juce::PathStrokeType (7.0f, juce::PathStrokeType::curved,
                                               juce::PathStrokeType::rounded));
-    g.setColour (tmTheme::panColour.withAlpha (live.panOn ? 0.85f : 0.30f));
+    g.setColour (tmTheme::panColour().withAlpha (live.panOn ? 0.85f : 0.30f));
     g.strokePath (path, juce::PathStrokeType (1.8f));
 
     // --- The dot
@@ -153,8 +168,8 @@ void TrePanEditor::StageView::paint (juce::Graphics& g)
     // smaller while it recedes, mirroring the pitch shift.
     const float dop = live.dopOn ? juce::jlimit (-1.0f, 1.0f, live.dopValue) : 0.0f;
     const float radius = 8.0f * (1.0f + 0.55f * dop);
-    const juce::Colour lit = tmTheme::tremColour.interpolatedWith (juce::Colours::white, 0.55f);
-    const juce::Colour dark = tmTheme::tremColour.withMultipliedBrightness (0.38f);
+    const juce::Colour lit = tmTheme::tremColour().interpolatedWith (juce::Colours::white, 0.55f);
+    const juce::Colour dark = tmTheme::tremColour().withMultipliedBrightness (0.38f);
 
     // Soft halo: its brightness also follows Tremolo.
     g.setColour (lit.withAlpha (0.06f + 0.18f * tg));
@@ -168,7 +183,7 @@ void TrePanEditor::StageView::paint (juce::Graphics& g)
 
     // Pan law caption on the stage itself
     g.setFont (uiFont (9.5f));
-    g.setColour (tmTheme::textDim);
+    g.setColour (tmTheme::textDim());
     g.drawText (juce::String::formatted ("Pan Law %+.0f%%", law * 100.0f),
                 full.reduced (8.0f).toNearestInt().removeFromTop (14),
                 juce::Justification::topRight, false);
@@ -180,15 +195,15 @@ void TrePanEditor::StageView::paint (juce::Graphics& g)
 void TrePanEditor::LFOView::paint (juce::Graphics& g)
 {
     auto r = getLocalBounds().toFloat().reduced (1.0f);
-    g.setColour (tmTheme::bg.brighter (0.04f));
+    g.setColour (tmTheme::bg().brighter (0.04f));
     g.fillRoundedRectangle (r, 5.0f);
-    g.setColour (tmTheme::stroke.withAlpha (0.75f));
+    g.setColour (tmTheme::stroke().withAlpha (0.75f));
     g.drawRoundedRectangle (r, 5.0f, 1.0f);
 
     auto inner = r.reduced (8.0f, 6.0f);
     const float midY = inner.getCentreY();
 
-    g.setColour (tmTheme::stroke.withAlpha (0.40f));
+    g.setColour (tmTheme::stroke().withAlpha (0.40f));
     g.drawHorizontalLine ((int) midY, inner.getX(), inner.getRight());
     for (int i = 1; i < 4; ++i)
         g.drawVerticalLine ((int) (inner.getX() + inner.getWidth() * (float) i / 4.0f),
@@ -214,16 +229,16 @@ void TrePanEditor::LFOView::paint (juce::Graphics& g)
         if (k == 0) p.startNewSubPath (x, y); else p.lineTo (x, y);
     }
 
-    const juce::Colour c = live.colour.isTransparent() ? tmTheme::text : live.colour;
+    const juce::Colour c = live.colour.isTransparent() ? tmTheme::text() : live.colour;
     g.setColour (c.withAlpha (live.on ? 0.95f : 0.28f));
     g.strokePath (p, juce::PathStrokeType (1.5f));
 
     float ph = live.phase - std::floor (live.phase);
-    g.setColour (tmTheme::text.withAlpha (live.on ? 0.80f : 0.25f));
+    g.setColour (tmTheme::text().withAlpha (live.on ? 0.80f : 0.25f));
     g.drawVerticalLine ((int) (inner.getX() + ph * inner.getWidth()), inner.getY(), inner.getBottom());
 
     g.setFont (uiFont (9.5f));
-    g.setColour (tmTheme::textDim);
+    g.setColour (tmTheme::textDim());
     g.drawText (juce::String::formatted ("%3.0f%%", ph * 100.0f),
                 inner.toNearestInt(), juce::Justification::topRight, false);
 }
@@ -246,11 +261,11 @@ void TrePanEditor::MeterView::paint (juce::Graphics& g)
     };
 
     const float bw = (r.getWidth() - 3.0f) * 0.5f;
-    g.setColour (tmTheme::stroke.withAlpha (0.85f));
+    g.setColour (tmTheme::stroke().withAlpha (0.85f));
     g.fillRoundedRectangle (r.getX(), r.getY(), bw, r.getHeight(), 2.0f);
     g.fillRoundedRectangle (r.getX() + bw + 3.0f, r.getY(), bw, r.getHeight(), 2.0f);
 
-    g.setColour (tmTheme::text.withAlpha (0.85f));
+    g.setColour (tmTheme::text().withAlpha (0.85f));
     g.fillRoundedRectangle (r.getX(), r.getBottom() - norm (smoothL) * r.getHeight(), bw,
                             norm (smoothL) * r.getHeight(), 2.0f);
     g.fillRoundedRectangle (r.getX() + bw + 3.0f, r.getBottom() - norm (smoothR) * r.getHeight(), bw,
@@ -331,7 +346,7 @@ void TrePanEditor::setupDial (Dial& d, const juce::String& id,
 
     d.label.setText (name, juce::dontSendNotification);
     d.label.setFont (uiFont (11.0f));
-    d.label.setColour (juce::Label::textColourId, tmTheme::textDim);
+    d.label.setColour (juce::Label::textColourId, tmTheme::textDim());
     d.label.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (d.label);
 }
@@ -406,7 +421,7 @@ void TrePanEditor::makeLabel (juce::Label& l, const juce::String& text)
 {
     l.setText (text, juce::dontSendNotification);
     l.setFont (uiFont (10.5f));
-    l.setColour (juce::Label::textColourId, tmTheme::textDim);
+    l.setColour (juce::Label::textColourId, tmTheme::textDim());
     l.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (l);
 }
@@ -423,19 +438,25 @@ juce::Font TrePanEditor::AboutCard::aboutFont()
 
 TrePanEditor::AboutCard::AboutCard()
 {
-    title.setColour (juce::Label::textColourId, tmTheme::text);
-    title.setFont (juce::Font (juce::FontOptions (26.0f, juce::Font::bold)));
-    addAndMakeVisible (title);
+    logo.setInterceptsMouseClicks (false, false);
+    addAndMakeVisible (logo);
 
-    // Update this block with every release.
+    title.setColour (juce::Label::textColourId, tmTheme::text());
+    title.setFont (juce::Font (juce::FontOptions ("DejaVu Serif", 46.0f, juce::Font::bold)));
+    addChildComponent (title);   // hidden: the logo block draws the wordmark
+
+    // Update this block with every release. The version comes from CMake's
+    // project() version, so it can never drift from the build.
     // One Label owns all five rows, so they share font metrics and line pitch.
     // The Website line is left blank here and filled by a clickable child Label
     // laid out on exactly that row by resized().
     const juce::String info =
-        "Version: 1.2.0\n"
+        juce::String ("Version: ") + JucePlugin_VersionString + "\n"
         "Author: Eoin Gairleog aka Omega9"
         "\n\n"
-        "Framework: JUCE 9.0.6 (C++17)\n"
+        "Framework: JUCE " + juce::String (JUCE_MAJOR_VERSION) + "."
+                                   + juce::String (JUCE_MINOR_VERSION) + "."
+                                   + juce::String (JUCE_BUILDNUMBER) + " (C++17)\n"
         "Vibes: GigaChat Reason";
 
     // Text labels must not swallow clicks, or closing the card needs a second press.
@@ -445,7 +466,7 @@ TrePanEditor::AboutCard::AboutCard()
     infoLines.setBorderSize ({ 0, 0, 0, 0 });
     infoLines.setText (info, juce::dontSendNotification);
     infoLines.setFont (aboutFont());
-    infoLines.setColour (juce::Label::textColourId, tmTheme::text);
+    infoLines.setColour (juce::Label::textColourId, tmTheme::text());
     infoLines.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLines);
 
@@ -454,28 +475,33 @@ TrePanEditor::AboutCard::AboutCard()
     webPrefix.setBorderSize ({ 0, 0, 0, 0 });
     webPrefix.setText ("Website:", juce::dontSendNotification);
     webPrefix.setFont (aboutFont());
-    webPrefix.setColour (juce::Label::textColourId, tmTheme::text);
+    webPrefix.setColour (juce::Label::textColourId, tmTheme::text());
     webPrefix.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (webPrefix);
 
-    link.setStyle (aboutFont(), tmTheme::tremColour);
+    link.setStyle (aboutFont(), tmTheme::tremColour());
     addAndMakeVisible (link);
 }
 
 void TrePanEditor::AboutCard::paint (juce::Graphics& g)
 {
     auto b = getLocalBounds().toFloat().reduced (0.5f);
-    g.setColour (tmTheme::panelHi.withAlpha (0.985f));
+    g.setColour (tmTheme::panelHi().withAlpha (0.985f));
     g.fillRoundedRectangle (b, 10.0f);
-    g.setColour (tmTheme::stroke.brighter (0.25f));
+    g.setColour (tmTheme::stroke().brighter (0.25f));
     g.drawRoundedRectangle (b, 10.0f, 1.0f);
 }
 
 void TrePanEditor::AboutCard::resized()
 {
     auto a = getLocalBounds().reduced (20, 16);
-    title.setBounds (a.removeFromTop (34));
-    a.removeFromTop (6);
+
+    // The same block as the header, at the same height, so drill and wordmark
+    // are pixel-identical to the title in the main window.
+    logo.setBounds (a.removeFromTop (76).reduced (0, 1));
+    title.setVisible (false);
+
+    a.removeFromTop (12);
 
     // All rows live inside one Label; the Website row is index 2 (0-based).
     const juce::Font f = aboutFont();
@@ -497,23 +523,79 @@ void TrePanEditor::AboutCard::resized()
 
 void TrePanEditor::DiceButton::paintButton (juce::Graphics& g, bool over, bool down)
 {
-    auto b = getLocalBounds().toFloat().reduced (4.0f);
-    const auto r = juce::jmin (b.getWidth(), b.getHeight()) * 0.5f;
-    b = b.withSizeKeepingCentre (r * 2.0f, r * 2.0f);
+    // A real die: rounded square face in worn metal, dots per value.
+    auto b = getLocalBounds().toFloat().reduced (3.0f);
+    const float side = juce::jmin (b.getWidth(), b.getHeight());
+    b = b.withSizeKeepingCentre (side, side);
+    const float corner = side * 0.22f;
 
-    g.setColour (down ? tmTheme::panelHi.brighter (0.15f)
-                      : (over ? tmTheme::panelHi.brighter (0.08f) : tmTheme::panelHi));
-    g.fillRoundedRectangle (b, r * 0.28f);
-    g.setColour (tmTheme::stroke.brighter (over ? 0.35f : 0.15f));
-    g.drawRoundedRectangle (b, r * 0.28f, 1.2f);
+    juce::ColourGradient kg (tmTheme::metalHi().withAlpha (over ? 0.40f : 0.28f),
+                             b.getX(), b.getY(),
+                             tmTheme::metalLo().withAlpha (down ? 0.85f : 0.72f),
+                             b.getRight(), b.getBottom(), false);
+    g.setGradientFill (kg);
+    g.fillRoundedRectangle (b, corner);
+    g.setColour (tmTheme::stroke().brighter (over ? 0.42f : 0.18f));
+    g.drawRoundedRectangle (b.reduced (0.5f), corner, 1.2f);
 
-    // Three dots on the diagonal make a recognisable die.
-    g.setColour (tmTheme::text);
-    const float d = juce::jmax (2.2f, r * 0.22f);
+    // Pips in a 3x3 grid, inset from the face edge.
+    const float inset = side * 0.26f;
+    const float step  = side * 0.24f;
+    const float d     = juce::jmax (2.6f, side * 0.115f);
     const float cx = b.getCentreX(), cy = b.getCentreY();
-    const float step = r * 0.45f;
-    for (float k = -1.0f; k <= 1.0f; k += 1.0f)
-        g.fillEllipse (cx + k * step - d * 0.5f, cy - k * step - d * 0.5f, d, d);
+
+    auto pip = [&] (int col, int row)
+    {
+        const float x = cx + (float) (col - 1) * step - d * 0.5f;
+        const float y = cy + (float) (row - 1) * step - d * 0.5f;
+        g.setColour (tmTheme::metalLo().withAlpha (0.55f));
+        g.fillEllipse (x + 0.8f, y + 0.8f, d, d);
+        g.setColour (tmTheme::text());
+        g.fillEllipse (x, y, d, d);
+    };
+
+    juce::ignoreUnused (inset);
+
+    static const int patterns[6][9] =
+    {
+        { 0,0,0,  0,1,0,  0,0,0 },   // 1
+        { 1,0,0,  0,1,0,  0,0,1 },   // 2
+        { 1,0,0,  0,1,0,  0,0,1 },   // 3 is the same layout on a die
+        { 1,0,1,  0,0,0,  1,0,1 },   // 4
+        { 1,0,1,  0,1,0,  1,0,1 },   // 5
+        { 1,0,1,  1,0,1,  1,0,1 }    // 6
+    };
+
+    for (int i = 0; i < 9; ++i)
+        if (patterns[face - 1][i] != 0)
+            pip (i % 3, i / 3);
+}
+
+// Re-applies every explicit colour after the palette changes.
+void TrePanEditor::refreshColours()
+{
+    titleButton.repaint();
+    diceButton.repaint();
+
+    const juce::Colour accent[] = { tmTheme::tremColour(), tmTheme::panColour(),
+                                    tmTheme::dopplerColour() };
+    for (int m = 0; m < tmod::NumModules; ++m)
+    {
+        auto& sec = sections[m];
+        sec.accent = accent[m];
+        sec.nameLabel.setColour (juce::Label::textColourId, sec.accent.withAlpha (0.85f));
+        sec.onLabel.setColour (juce::Label::textColourId, tmTheme::text());
+        sec.rate.slider.setColour (juce::Slider::rotarySliderFillColourId, sec.accent);
+        sec.depth.slider.setColour (juce::Slider::rotarySliderFillColourId, sec.accent);
+        sec.phase.slider.setColour (juce::Slider::rotarySliderFillColourId, sec.accent);
+        if (sec.view) sec.view->repaint();
+    }
+
+    aboutCard.applyScheme();
+
+    // Every child picks up the new LookAndFeel colours on its next paint.
+    for (auto* c : getChildren())
+        if (c != nullptr) c->repaint();
 }
 
 void TrePanEditor::toggleAbout()
@@ -588,10 +670,18 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
     titleButton.onClick = [this] { toggleAbout(); };
 
     addAndMakeVisible (diceButton);
-    diceButton.onClick = [this] { rollRandom(); };
+    diceButton.onClick = [this] { diceButton.roll(); rollRandom(); };
 
     aboutCard.setVisible (false);
     aboutCard.onClose = [this] { toggleAbout(); };
+    aboutCard.onSchemeToggle = [this]
+    {
+        const bool original = tmTheme::toggleScheme();
+        lnf.refreshPalette();
+        refreshColours();
+        repaint();
+        juce::ignoreUnused (original);
+    };
     addChildComponent (aboutCard);
 
     resetPhaseButton.onClick = [this] { processor.resetPhases(); };
@@ -623,8 +713,8 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
     addAndMakeVisible (stage);
 
     const char* names[]  = { "TREMOLO", "AUTO-PAN", "DOPPLER" };
-    const juce::Colour accent[] = { tmTheme::tremColour, tmTheme::panColour,
-                                    juce::Colour (0xffe0a24a) };
+    const juce::Colour accent[] = { tmTheme::tremColour(), tmTheme::panColour(),
+                                    tmTheme::dopplerColour() };
     for (int m = 0; m < tmod::NumModules; ++m)
     {
         sections[m].name   = names[m];
@@ -657,7 +747,7 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
 
         s.on.setButtonText ("");
         makeLabel (s.onLabel, "ON");
-        s.onLabel.setColour (juce::Label::textColourId, tmTheme::text);
+        s.onLabel.setColour (juce::Label::textColourId, tmTheme::text());
         addAndMakeVisible (s.on);
         s.onAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (
             processor.apvts, d.on, s.on);
@@ -771,15 +861,15 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
     }
 
     // --- Global parameters
-    setupDial (wet,    "wet",    "WET",    tmTheme::textDim);
-    setupDial (dry,    "dry",    "DRY",    tmTheme::textDim);
-    setupDial (inGain, "inGain", "IN",     tmTheme::textDim);
-    setupDial (outGain,"outGain","OUT",    tmTheme::textDim);
+    setupDial (wet,    "wet",    "WET",    tmTheme::textDim());
+    setupDial (dry,    "dry",    "DRY",    tmTheme::textDim());
+    setupDial (inGain, "inGain", "IN",     tmTheme::textDim());
+    setupDial (outGain,"outGain","OUT",    tmTheme::textDim());
 
     addAndMakeVisible (meter);
 
     setResizable (true, true);
-    setResizeLimits (900, 620, 1800, 1100);
+    setResizeLimits (900, 638, 1800, 1100);
 
     // Size is set only after all child components exist:
     // setSize() calls resized() synchronously.
@@ -791,26 +881,27 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
 // -----------------------------------------------------------------------------
 void TrePanEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (tmTheme::bg);
+    g.fillAll (tmTheme::bg());
 
     // Header
-    auto head = getLocalBounds().removeFromTop (58).toFloat();
-    juce::ColourGradient gr (tmTheme::panelHi, head.getX(), head.getY(),
-                             tmTheme::panel, head.getX(), head.getBottom(), false);
+    auto head = getLocalBounds().removeFromTop (76).toFloat();
+    juce::ColourGradient gr (tmTheme::panelHi(), head.getX(), head.getY(),
+                             tmTheme::panel().darker (0.25f), head.getX(), head.getBottom(), false);
     g.setGradientFill (gr);
     g.fillRect (head);
-    g.setColour (tmTheme::stroke);
-    g.drawHorizontalLine (58, 0.0f, (float) getWidth());
+    g.setColour (tmTheme::metalHi().withAlpha (0.10f));
+    g.drawHorizontalLine (0, 0.0f, (float) getWidth());
+    g.setColour (tmTheme::stroke());
+    g.drawHorizontalLine (75, 0.0f, (float) getWidth());
+    g.setColour (tmTheme::metalLo().withAlpha (0.55f));
+    g.drawHorizontalLine (76, 0.0f, (float) getWidth());
 
     // Section panels
     for (int m = 0; m < tmod::NumModules; ++m)
     {
         auto& s = sections[m];
         auto sec = sectionsArea[m].toFloat();
-        g.setColour (tmTheme::panel);
-        g.fillRoundedRectangle (sec, 9.0f);
-        g.setColour (tmTheme::stroke);
-        g.drawRoundedRectangle (sec, 9.0f, 1.0f);
+        tmTheme::paintPlate (g, sec, 9.0f);
 
         // Module strip - the enable indicator, same idea as in the LFO view:
         // ON is the saturated module colour, OFF a muted grey. Drawn last
@@ -822,17 +913,13 @@ void TrePanEditor::paint (juce::Graphics& g)
         g.fillRoundedRectangle (strip, 2.0f);
         if (! on)
         {
-            g.setColour (tmTheme::panel.withAlpha (0.55f));
+            g.setColour (tmTheme::panel().withAlpha (0.55f));
             g.fillRoundedRectangle (strip, 2.0f);
         }
     }
 
     // Bottom panel
-    auto bottom = bottomArea.toFloat();
-    g.setColour (tmTheme::panel);
-    g.fillRoundedRectangle (bottom, 9.0f);
-    g.setColour (tmTheme::stroke);
-    g.drawRoundedRectangle (bottom, 9.0f, 1.0f);
+    tmTheme::paintPlate (g, bottomArea.toFloat(), 9.0f);
 
 
 }
@@ -843,16 +930,16 @@ void TrePanEditor::resized()
 {
     auto area = getLocalBounds();
 
-    auto header = area.removeFromTop (58).reduced (12, 0);
-    titleButton.setBounds (header.removeFromLeft (300).reduced (0, 2));
+    auto header = area.removeFromTop (76).reduced (12, 0);
+    titleButton.setBounds (header.removeFromLeft (380).reduced (0, 4));
     // Dice button sits at the right edge of the header.
-    diceButton.setBounds (header.removeFromRight (44).withSizeKeepingCentre (36, 36));
+    diceButton.setBounds (header.removeFromRight (50).withSizeKeepingCentre (42, 42));
 
     // About card is centred and drawn above the other components.
     if (aboutCard.isVisible())
     {
         const int w = juce::jmin (420, getWidth() - 60);
-        const int h = 210;
+        const int h = 292;
         aboutCard.setBounds ((getWidth() - w) / 2, (getHeight() - h) / 2, w, h);
         aboutCard.toFront (false);
     }
