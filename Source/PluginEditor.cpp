@@ -438,6 +438,10 @@ TrePanEditor::AboutCard::AboutCard()
         "Framework: JUCE 9.0.6 (C++17)\n"
         "Vibes: GigaChat Reason";
 
+    // Text labels must not swallow clicks, or closing the card needs a second press.
+    for (auto* l : { &title, &infoLines, &webPrefix })
+        l->setInterceptsMouseClicks (false, false);
+
     infoLines.setBorderSize ({ 0, 0, 0, 0 });
     infoLines.setText (info, juce::dontSendNotification);
     infoLines.setFont (aboutFont());
