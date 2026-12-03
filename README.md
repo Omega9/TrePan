@@ -9,6 +9,24 @@ A combined modulation effect for DAWs: Tremolo + Auto-Pan + Doppler.
 | `releases/` | Prebuilt binaries per platform (not tracked in git) |
 | `scripts/build.sh`, `scripts/build.bat` | One-command build scripts |
 
+## About this project
+
+TrePan is a personal side project, not a commercial product, and it was not
+written by a professional software developer. Its code, user interface and
+documentation were produced in collaboration with large language models —
+GigaChat (Reasoning) among them, which is credited as a co-author. Every
+change went through review and manual testing in a DAW, but the codebase has
+not been audited by an experienced C++ or audio-DSP engineer.
+
+Consequently the plugin is published **as is and entirely at the user's own
+risk**, in the sense of the disclaimer in the GNU General Public License:
+no warranty of any kind, including merchantability or fitness for a particular
+purpose. Please evaluate it on a copy of your session before relying on it in
+production work.
+
+The author is not able to provide support, code review or migration help;
+contributions, issue reports and corrections are nonetheless welcome.
+
 ## Cloning
 
 JUCE is not stored in this repository. After `git clone`:
@@ -148,6 +166,13 @@ Russian version of this document: `README.ru.md`.
 
 ## License
 
-The plugin code is yours. JUCE in `JUCE/` is distributed under the JUCE
-license (AGPLv3 / commercial) — see `JUCE/LICENSE.md`. When publishing a
-binary, make sure your JUCE licensing choice matches.
+The plugin source is released under the GNU General Public License v3.0 —
+see `LICENSE`. JUCE in `JUCE/` is distributed under the JUCE license
+(AGPLv3 / commercial) — see `JUCE/LICENSE.md`.
+
+## Disclaimer
+
+This software is provided without any warranty, express or implied. The author
+accepts no liability for data loss, hearing damage, damaged audio equipment or
+any other damage arising from its use. The user bears full responsibility for
+verifying the plugin in their own environment.
