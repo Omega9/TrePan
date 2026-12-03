@@ -44,6 +44,11 @@ juce_add_plugin(TrePan
   COPY_PLUGIN_AFTER_BUILD TRUE
   PRODUCT_NAME "TrePan")
 
+# Logo art: the drill is cut out of the reference render at build time and
+# embedded as binary data, so the plugin has no external file dependency.
+juce_add_binary_data(TrePanBinaryData SOURCES Source/Assets/drill_96.png
+                                                Source/Assets/drill_192.png)
+
 target_sources(TrePan PRIVATE
   Source/PluginProcessor.cpp
   Source/PluginEditor.cpp
@@ -64,6 +69,7 @@ target_compile_definitions(TrePan PRIVATE
   JUCE_REPORT_APP_USAGE=0)
 
 target_link_libraries(TrePan PRIVATE
+  TrePanBinaryData
   juce::juce_audio_utils
   juce::juce_dsp
   PUBLIC

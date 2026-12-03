@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "LookAndFeel.h"
+#include <BinaryData.h>
 
 // =============================================================================
 //  TrePan graphical user interface.
@@ -103,6 +104,14 @@ private:
     public:
         TitleButton() : juce::Button ("about") { setTooltip ("About TrePan"); }
 
+        // The drill from the reference render, cut out and embedded as PNG.
+        static const juce::Image& drillImage()
+        {
+            static const juce::Image img = juce::ImageCache::getFromMemory (
+                BinaryData::drill_96_png, BinaryData::drill_96_pngSize);
+            return img;
+        }
+
         void paintButton (juce::Graphics& g, bool over, bool) override
         {
             auto b = getLocalBounds().toFloat().reduced (0.0f, 2.0f);
@@ -110,8 +119,13 @@ private:
             // Engraved trepan on the left, then the lettering.
             const float glyphW = juce::jmin (b.getHeight() - 2.0f, 34.0f);
             auto glyph = b.removeFromLeft (glyphW + 8.0f).withSizeKeepingCentre (glyphW, glyphW - 4.0f);
-            tmTheme::drawTrepanGlyph (g, glyph,
-                                      over ? tmTheme::metalHi : tmTheme::text.withAlpha (0.88f));
+
+            const auto& img = drillImage();
+            if (img.isValid())
+                g.drawImage (img, glyph, juce::RectanglePlacement::centred, false);
+            else
+                tmTheme::drawTrepanGlyph (g, glyph,
+                                          over ? tmTheme::metalHi : tmTheme::text.withAlpha (0.88f));
 
             g.setColour (over ? tmTheme::metalHi : tmTheme::text);
             g.setFont (juce::Font (juce::FontOptions ("DejaVu Serif", 30.0f, juce::Font::bold)));
