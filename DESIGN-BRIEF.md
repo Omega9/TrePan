@@ -67,6 +67,10 @@ clockwise as if resting on a table.
 
 ## 3. Palette
 
+> **State of the code.** The palette below is the target. As of 1.2.0 the
+> implementation still uses a cold blue-grey scheme; switching `tmTheme` to
+> these values is the first step of the graphics pass and is done separately.
+
 Doubles as the reference for `tmTheme` in `Source/LookAndFeel.h`, so the values
 below are the ones the code will use.
 
@@ -97,14 +101,17 @@ Base window is **1000 x 700**, resizable from **900 x 620** to **1800 x 1100**.
 All measurements are in pixels at 100 % scale; everything is laid out
 proportionally, so artwork must be provided for 100 %, 150 % and 200 %.
 
+This is the layout implemented in `Source/PluginEditor.cpp` as of version 1.2.0.
+It is the reference the artwork must fit, not a proposal.
+
 ```
 +-------------------------------------------------------------+
 | Header 58 px: logo + title                                 |
 +-------------------------------------------------------------+
-| Shared stage, 150-260 px: dot path, L / C / R grid          |
+| Shared stage, 150-260 px (40 % of free height): dot + path    |
 +------------------------------------------+------------------+
-| TREMOLO          | AUTO-PAN         | DOPPLER   (3 columns) |
-| ~330 px tall     |                  |                        |
+| TREMOLO          | AUTO-PAN         | DOPPLER    (3 columns)|
+| up to 352 px     |                  |                        |
 +------------------------------------------+------------------+
 | Bottom panel 92 px: WET DRY IN OUT | meter | Reset / Edge   |
 +-------------------------------------------------------------+
@@ -114,14 +121,30 @@ Key element sizes:
 
 | Element | Size | Notes |
 |---|---|---|
-| Rotary knob (large) | 68–92 px | Depth, Rate, Phase, Width, Center, Pan Law |
-| Rotary knob (compact) | 54 px | WET, DRY, IN, OUT |
-| Toggle | 40 x 22 px | ON, Free/Beat |
-| Combo box row | full width of column, 25 px | Waveform, Stereo, Mode |
+| Rotary knob (large) | 68–92 px | Depth, Rate, Phase, Width, Center, Pan Law, Position |
+| Rotary knob (compact) | 54 px inside an 86 px column | WET, DRY, IN, OUT |
+| Toggle | 40 x 22 px | Module ON, Free/Beat |
+| Combo box row | full column width, 25 px | Waveform, Stereo, Mode, Retrigger, Edge |
 | Level meter | 22 px wide | Two vertical bars |
 | Dice button | 36 x 36 px | Header, right edge |
-| Title | 34 pt bold | Clickable, opens About |
-| About card | 420 x 210 px | Centred overlay |
+| Title | 34 pt bold | Clickable, opens the About overlay |
+| About card | 420 x 210 px | Centred overlay, closes on click |
+| Per-module LFO view | 40 px tall | Inside each module column |
+| Status strip | 4 px | Above each module column, lit when the module is on |
+
+---
+
+### Behaviour the artwork must respect
+
+- All three modules start **disabled**; the interface must look correct in the
+  fully idle state, not only when lit.
+- Beat divisions run from **8/1** (slowest) to **1/128** (fastest); `1/1` is the
+  default. The Rate knob is a rotary control with no printed scale.
+- The stage dot moves horizontally with Auto-Pan, brightens with Tremolo and
+  changes **size** with Doppler (larger while the source approaches). Its path
+  line follows the Pan Law setting.
+- The About overlay shows: Version, Author, Website (a link), Framework,
+  Vibes. Its artwork is one plate plus text; no icons inside the card.
 
 ---
 
@@ -187,7 +210,7 @@ the generator allows it.
 
 ### 6.3 Full interface reference
 
-> UI design for a professional audio plugin, 1000 by 700 pixels, portrait
+> UI design for a professional audio plugin, 1000 by 700 pixels, landscape
 > proportions, dark aged medical aesthetic. Deep warm black-brown background,
 > aged ivory enamel panels with a faint vertical gradient, hairline borders.
 > Three vertical module columns titled TREMOLO, AUTO-PAN, DOPPLER, each with a
@@ -208,7 +231,7 @@ the generator allows it.
 > one rocker toggle switch 40 by 22 px in OFF state and one in ON state with a
 > dim amber indicator; one dropdown plate with hairline border and small
 > triangle; one thin vertical level meter bar with etched scale; one small round
-> dice button 36 px. Same palette and lighting throughout, material is worn
+> dice button 36 px; one 420 by 210 px About plate with an empty text area. Same palette and lighting throughout, material is worn
 > chrome and aged enamel, consistent stroke weight, no text labels.
 
 ### 6.5 Residue and bone overlays (optional)
