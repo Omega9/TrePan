@@ -1,4 +1,4 @@
-# TrePan — дистрибутив
+# TrePan
 
 Комбинированный эффект для DAW: Tremolo + Auto-Pan + Doppler.
 
