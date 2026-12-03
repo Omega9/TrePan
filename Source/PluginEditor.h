@@ -32,8 +32,10 @@ private:
         {
             float panPos   = 0.0f;   // [-1;1]
             float tremGain = 1.0f;   // [0;1]
+            float dopValue = 0.0f;   // [-1;1] Doppler LFO, drives the dot size
             bool  tremOn   = true;
             bool  panOn    = true;
+            bool  dopOn    = false;
         };
         void setLive (const Live& l) { live = l; repaint (); }
 
@@ -155,7 +157,7 @@ private:
         // Free / Beat switch sits right below the Rate knob. The Rate knob is
         // Hz in Free mode and a musical division in Beat mode.
         juce::ToggleButton timingOn;
-        int            divIndex = 2;   // current division (1/4 by default)
+        int            divIndex = 3;   // current division (1/1 by default)
 
         std::unique_ptr<juce::Component> extraA;
         std::unique_ptr<juce::Component> extraB;

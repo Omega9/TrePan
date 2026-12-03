@@ -16,10 +16,14 @@ enum Waveform { Sine = 0, Triangle, Square, SawUp, SawDown, Random };
 
 constexpr int NumDivisions = 19;
 
-const juce::StringArray divisionLabels { "1/1", "1/2", "1/4", "1/8", "1/16",
-                                         "1/32", "1/8T", "1/16T", "1/8D", "1/16D",
-                                         "1/64", "1/32T", "1/32D", "1/64T", "1/64D", "1/128",
-                                         "2/1", "4/1", "8/1" };
+// Strictly ordered from the slowest division to the fastest: 8/1 ... 1/128.
+// Triplets and dotted values are interleaved by their actual duration.
+const juce::StringArray divisionLabels { "8/1", "4/1", "2/1",
+                                         "1/1", "1/2", "1/4",
+                                         "1/8D", "1/8", "1/16D", "1/8T",
+                                         "1/16", "1/32D", "1/16T",
+                                         "1/32", "1/64D", "1/32T",
+                                         "1/64", "1/64T", "1/128" };
 
 const juce::StringArray tremWaveLabels { "Sine", "Triangle", "Square", "Saw Up", "Saw Down", "Random" };
 const juce::StringArray panWaveLabels  { "Sine", "Triangle", "Square", "Saw Up", "Saw Down", "Random" };
@@ -27,11 +31,13 @@ const juce::StringArray panWaveLabels  { "Sine", "Triangle", "Square", "Saw Up",
 // Division length in quarter notes (1/4 = 1).
 inline double divisionBeats (int idx) noexcept
 {
-    // From 8/1 down to 1/128 in quarter notes; the slow end reaches 8/1.
-    static const double beats[] = { 4.0, 2.0, 1.0, 0.5, 0.25, 0.125,
-                                    1.0 / 3.0, 1.0 / 6.0, 0.75, 0.375,
-                                    0.0625, 1.0 / 12.0, 0.1875, 1.0 / 24.0, 0.09375, 0.03125,
-                                    8.0, 16.0, 32.0 };
+    // Length in quarter notes, descending: 8/1 = 32, 1/128 = 0.03125.
+    static const double beats[] = { 32.0, 16.0, 8.0,
+                                    4.0, 2.0, 1.0,
+                                    0.75, 0.5, 0.375, 1.0 / 3.0,
+                                    0.25, 0.1875, 1.0 / 6.0,
+                                    0.125, 0.09375, 1.0 / 12.0,
+                                    0.0625, 1.0 / 24.0, 0.03125 };
     return (idx >= 0 && idx < NumDivisions) ? beats[idx] : 1.0;
 }
 } // namespace tmod

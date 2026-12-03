@@ -149,7 +149,10 @@ void TrePanEditor::StageView::paint (juce::Graphics& g)
     const float py = gainY (pathLevel (pos, law));
     const float tg = live.tremOn ? juce::jlimit (0.0f, 1.0f, live.tremGain) : 1.0f;
 
-    const float radius = 5.0f;
+    // Doppler changes the dot size: bigger while the source approaches,
+    // smaller while it recedes, mirroring the pitch shift.
+    const float dop = live.dopOn ? juce::jlimit (-1.0f, 1.0f, live.dopValue) : 0.0f;
+    const float radius = 5.0f * (1.0f + 0.55f * dop);
     const juce::Colour lit = tmTheme::tremColour.interpolatedWith (juce::Colours::white, 0.55f);
     const juce::Colour dark = tmTheme::tremColour.withMultipliedBrightness (0.38f);
 
@@ -964,8 +967,10 @@ void TrePanEditor::timerCallback()
     StageView::Live live;
     live.panPos   = processor.viewPanPos.load();
     live.tremGain = processor.viewTremGain.load();
+    live.dopValue = processor.viewValue[tmod::Doppler].load();
     live.panOn    = sections[tmod::AutoPan].on.getToggleState();
     live.tremOn   = sections[tmod::Tremolo].on.getToggleState();
+    live.dopOn    = sections[tmod::Doppler].on.getToggleState();
     stage.setLive (live);
 
     // Each section updates ITS OWN LFO view.

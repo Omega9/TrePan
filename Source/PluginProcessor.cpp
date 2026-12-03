@@ -87,20 +87,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout TrePanProcessor::createLayou
     addFloat (l, ids::inGain,  "Input",  { -24.0f, 24.0f, 0.1f }, 0.0f, "dB");
     addFloat (l, ids::outGain, "Output", { -24.0f, 24.0f, 0.1f }, 0.0f, "dB");
 
-    addBool   (l, ids::tOn,   "Tremolo On", true);
+    addBool   (l, ids::tOn,   "Tremolo On", false);
     addFloat  (l, ids::tDep,  "Tremolo Depth",  { 0.0f, 100.0f, 0.1f }, 50.0f, "%");
     addFloat  (l, ids::tRate, "Tremolo Rate",   { 0.01f, 20.0f, 0.0f, 0.35f }, 5.0f, "Hz");
     addBool   (l, ids::tSync, "Tremolo Sync", false);
-    addChoice (l, ids::tDiv,  "Tremolo Division", divisionLabels, 2);
+    addChoice (l, ids::tDiv,  "Tremolo Division", divisionLabels, 3);
     addChoice (l, ids::tWave, "Tremolo Waveform", tremWaveLabels, 0);
     addFloat  (l, ids::tPh,   "Tremolo Phase", { 0.0f, 360.0f, 1.0f }, 0.0f, "deg");
     addFloat  (l, ids::tSpr,  "Tremolo Stereo Offset", { 0.0f, 180.0f, 1.0f }, 0.0f, "deg");
 
-    addBool   (l, ids::pOn,   "Auto-Pan On", true);
+    addBool   (l, ids::pOn,   "Auto-Pan On", false);
     addFloat  (l, ids::pDep,  "Auto-Pan Depth", { 0.0f, 100.0f, 0.1f }, 100.0f, "%");
     addFloat  (l, ids::pRate, "Auto-Pan Rate",  { 0.01f, 20.0f, 0.0f, 0.35f }, 2.5f, "Hz");
     addBool   (l, ids::pSync, "Auto-Pan Sync", false);
-    addChoice (l, ids::pDiv,  "Auto-Pan Division", divisionLabels, 2);
+    addChoice (l, ids::pDiv,  "Auto-Pan Division", divisionLabels, 3);
     addChoice (l, ids::pWave, "Auto-Pan Waveform", panWaveLabels, 0);
     addFloat  (l, ids::pPh,   "Auto-Pan Phase", { 0.0f, 360.0f, 1.0f }, 0.0f, "deg");
     addFloat  (l, ids::pWid,  "Auto-Pan Width", { 0.0f, 200.0f, 1.0f }, 100.0f, "%");
@@ -113,7 +113,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout TrePanProcessor::createLayou
     addFloat  (l, ids::dDep,  "Doppler Depth", { 0.0f, 100.0f, 0.1f }, 60.0f, "%");
     addFloat  (l, ids::dRate, "Doppler Rate",  { 0.01f, 20.0f, 0.0f, 0.35f }, 1.0f, "Hz");
     addBool   (l, ids::dSync, "Doppler Sync", false);
-    addChoice (l, ids::dDiv,  "Doppler Division", divisionLabels, 2);
+    addChoice (l, ids::dDiv,  "Doppler Division", divisionLabels, 3);
     addChoice (l, ids::dWave, "Doppler Waveform", panWaveLabels, 0);
     addFloat  (l, ids::dPh,   "Doppler Phase", { 0.0f, 360.0f, 1.0f }, 0.0f, "deg");
     addFloat  (l, ids::dPan,  "Doppler Position", { -100.0f, 100.0f, 0.1f }, 0.0f, "%");
