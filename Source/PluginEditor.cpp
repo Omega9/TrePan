@@ -438,6 +438,7 @@ TrePanEditor::AboutCard::AboutCard()
         "Framework: JUCE 9.0.6 (C++17)\n"
         "Vibes: GigaChat Reason";
 
+    infoLines.setBorderSize ({ 0, 0, 0, 0 });
     infoLines.setText (info, juce::dontSendNotification);
     infoLines.setFont (aboutFont());
     infoLines.setColour (juce::Label::textColourId, tmTheme::text);
@@ -446,12 +447,14 @@ TrePanEditor::AboutCard::AboutCard()
 
     // Only the prefix is drawn as text; the link itself covers the rest of the
     // row, starting right after the prefix.
+    webPrefix.setBorderSize ({ 0, 0, 0, 0 });
     webPrefix.setText ("Website:", juce::dontSendNotification);
     webPrefix.setFont (aboutFont());
     webPrefix.setColour (juce::Label::textColourId, tmTheme::text);
     webPrefix.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (webPrefix);
 
+    link.setBorderSize ({ 0, 0, 0, 0 });
     link.setText ("https://omega9.web.app", juce::dontSendNotification);
     link.setFont (aboutFont());
     link.setColour (juce::Label::textColourId, tmTheme::tremColour);
@@ -485,13 +488,11 @@ void TrePanEditor::AboutCard::resized()
     const int webY = top + lineH * 2;
     const int prefixW = juce::GlyphArrangement::getStringWidthInt (f, "Website:") + 6;
 
+    // Every About label has a zero border, so identical top coordinates give
+    // identical text positions — no baseline compensation needed.
     webPrefix.setBounds (a.getX(), webY, prefixW, lineH);
-
-    // The link Label draws its text one border inset lower than the block; lift
-    // its whole box by that amount so both sit on the same visual baseline.
-    const int inset = webPrefix.getBorderSize().getTopAndBottom();
-    link.setBounds (a.getX() + prefixW + 2, webY - inset,
-                    juce::jmax (10, a.getWidth() - prefixW - 2), lineH + inset * 2);
+    link.setBounds (a.getX() + prefixW + 2, webY,
+                    juce::jmax (10, a.getWidth() - prefixW - 2), lineH);
 }
 
 void TrePanEditor::DiceButton::paintButton (juce::Graphics& g, bool over, bool down)
