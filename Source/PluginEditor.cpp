@@ -438,8 +438,11 @@ juce::Font TrePanEditor::AboutCard::aboutFont()
 
 TrePanEditor::AboutCard::AboutCard()
 {
+    logo.setInterceptsMouseClicks (false, false);
+    addAndMakeVisible (logo);
+
     title.setColour (juce::Label::textColourId, tmTheme::text);
-    title.setFont (juce::Font (juce::FontOptions (26.0f, juce::Font::bold)));
+    title.setFont (juce::Font (juce::FontOptions (34.0f, juce::Font::bold)));
     addAndMakeVisible (title);
 
     // Update this block with every release.
@@ -489,8 +492,14 @@ void TrePanEditor::AboutCard::paint (juce::Graphics& g)
 void TrePanEditor::AboutCard::resized()
 {
     auto a = getLocalBounds().reduced (20, 16);
-    title.setBounds (a.removeFromTop (34));
-    a.removeFromTop (6);
+    auto headRow = a.removeFromTop (52);
+
+    // Logo left, heading beside it at a size that matches the glyph.
+    logo.setBounds (headRow.removeFromLeft (52).reduced (0, 2));
+    headRow.removeFromLeft (12);
+    title.setBounds (headRow.withSizeKeepingCentre (headRow.getWidth(), 44));
+
+    a.removeFromTop (10);
 
     // All rows live inside one Label; the Website row is index 2 (0-based).
     const juce::Font f = aboutFont();
@@ -893,7 +902,7 @@ void TrePanEditor::resized()
     if (aboutCard.isVisible())
     {
         const int w = juce::jmin (420, getWidth() - 60);
-        const int h = 210;
+        const int h = 244;
         aboutCard.setBounds ((getWidth() - w) / 2, (getHeight() - h) / 2, w, h);
         aboutCard.toFront (false);
     }

@@ -116,10 +116,10 @@ private:
         {
             auto b = getLocalBounds().toFloat().reduced (0.0f, 1.0f);
 
-            // Drill only: the wordmark is a separate label next to it, so this
-            // button must not draw any text of its own.
-            const float glyphW = juce::jmin (b.getHeight() - 2.0f, b.getWidth(), 64.0f);
-            auto glyph = b.withSizeKeepingCentre (glyphW, glyphW - 6.0f);
+            // Drill on the left, the title text right next to it.
+            const float glyphW = juce::jmin (b.getHeight() - 2.0f, 64.0f);
+            auto glyph = b.removeFromLeft (glyphW + 14.0f)
+                          .withSizeKeepingCentre (glyphW, glyphW - 6.0f);
 
             const auto& img = drillImage();
             if (img.isValid())
@@ -127,6 +127,14 @@ private:
             else
                 tmTheme::drawTrepanGlyph (g, glyph,
                                           over ? tmTheme::metalHi : tmTheme::text.withAlpha (0.88f));
+
+            g.setColour (over ? tmTheme::metalHi : tmTheme::text);
+            g.setFont (juce::Font (juce::FontOptions ("DejaVu Serif",
+                                                      juce::jlimit (30.0f, 50.0f,
+                                                                    b.getHeight() * 0.72f),
+                                                      juce::Font::bold)));
+            g.drawText ("TrePan", b.reduced (4.0f, 0.0f),
+                        juce::Justification::centredLeft, false);
         }
     };
 
@@ -177,6 +185,21 @@ private:
         std::function<void()> onClose;
         void mouseDown (const juce::MouseEvent&) override { if (onClose) onClose(); }
     private:
+        // Logo drawn from the same embedded drill used by the title button.
+        class DrillLogo final : public juce::Component
+        {
+        public:
+            void paint (juce::Graphics& g) override
+            {
+                auto b = getLocalBounds().toFloat();
+                const auto& img = TitleButton::drillImage();
+                if (img.isValid())
+                    g.drawImage (img, b, juce::RectanglePlacement::centred, false);
+                else
+                    tmTheme::drawTrepanGlyph (g, b, tmTheme::text);
+            }
+        };
+        DrillLogo           logo;
         juce::Label         title { {}, "TrePan" };
         juce::Label         infoLines;    // Version, Author, Framework, Vibes
         // Website row: the link shares the exact line of a normal text label,
