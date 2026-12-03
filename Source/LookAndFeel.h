@@ -6,16 +6,24 @@
 // Interface palette in the spirit of modern analogue/modular plugins.
 namespace tmTheme
 {
-const juce::Colour bg          { 0xff14161a };
-const juce::Colour panel       { 0xff1b1e24 };
-const juce::Colour panelHi     { 0xff23272f };
-const juce::Colour stroke      { 0xff2e343e };
-const juce::Colour text        { 0xffe6eaf2 };
-const juce::Colour textDim     { 0xff8b95a7 };
-const juce::Colour tremColour  { 0xff4fe08a };
-const juce::Colour panColour   { 0xff4fb8f0 };
-const juce::Colour polColour   { 0xfff0b84f };
-const juce::Colour warn        { 0xffe85555 };
+// Palette taken from the Grok reference renders: near-black warm charcoal,
+// pewter metal, bone-white lettering. All values are sampled from the artwork.
+const juce::Colour bg          { 0xff111110 };   // page behind everything
+const juce::Colour panel       { 0xff1a1917 };   // enamel plate
+const juce::Colour panelHi     { 0xff242220 };   // raised plate, combos, cards
+const juce::Colour stroke      { 0xff35322e };   // hairline edges, seams
+const juce::Colour text        { 0xffd9d2c5 };   // bone-white lettering
+const juce::Colour textDim     { 0xff8d867a };   // secondary, units, captions
+
+// Module accents, desaturated the way the reference metal is:
+const juce::Colour tremColour  { 0xffb9a06a };   // brass, worn gold plating
+const juce::Colour panColour   { 0xff8d9899 };   // pewter, cool steel
+const juce::Colour polColour   { 0xff9a705c };   // oxidised copper, old blood
+
+const juce::Colour dopplerColour { 0xff9a705c }; // Doppler uses the copper accent
+const juce::Colour warn        { 0xffb5543d };   // warning, dried red
+const juce::Colour metalHi     { 0xffb6afa2 };   // highlight rim on metal
+const juce::Colour metalLo     { 0xff0d0c0b };   // shadow side of metal
 }
 
 // -----------------------------------------------------------------------------

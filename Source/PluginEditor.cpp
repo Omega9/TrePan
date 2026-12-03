@@ -624,7 +624,7 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
 
     const char* names[]  = { "TREMOLO", "AUTO-PAN", "DOPPLER" };
     const juce::Colour accent[] = { tmTheme::tremColour, tmTheme::panColour,
-                                    juce::Colour (0xffe0a24a) };
+                                    tmTheme::dopplerColour };
     for (int m = 0; m < tmod::NumModules; ++m)
     {
         sections[m].name   = names[m];
