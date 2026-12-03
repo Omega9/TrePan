@@ -113,6 +113,26 @@ private:
 
     TitleButton titleButton;
 
+    // A Label that opens a link on click. It draws text exactly like every
+    // other Label, which keeps the Website row on the same baseline grid.
+    class LinkLabel final : public juce::Label
+    {
+    public:
+        LinkLabel (const juce::String& text, juce::URL u)
+            : juce::Label ({}, text), url (std::move (u))
+        {
+            setInterceptsMouseClicks (true, false);
+            setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        }
+
+        void mouseEnter (const juce::MouseEvent&) override { setAlpha (0.75f); }
+        void mouseExit  (const juce::MouseEvent&) override { setAlpha (1.0f); }
+        void mouseUp (const juce::MouseEvent&) override { url.launchInDefaultBrowser(); }
+
+    private:
+        juce::URL url;
+    };
+
     // About card: a regular child component drawn above everything else;
     // closed by clicking the title or the empty area of the card.
     class AboutCard final : public juce::Component
@@ -130,7 +150,7 @@ private:
         // so it sits on the grid instead of floating at the bottom of the card.
         juce::Label         webPrefix { {}, "Website:" };
         juce::Label         webTail;      // Framework and Vibes, below the link row
-        juce::HyperlinkButton link { "https://omega9.web.app", juce::URL ("https://omega9.web.app") };
+        LinkLabel           link { "https://omega9.web.app", juce::URL ("https://omega9.web.app") };
     };
     AboutCard aboutCard;
 

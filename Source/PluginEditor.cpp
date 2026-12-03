@@ -445,9 +445,9 @@ TrePanEditor::AboutCard::AboutCard()
     webPrefix.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (webPrefix);
 
-    link.setButtonText ("https://omega9.web.app");
-    link.setColour (juce::HyperlinkButton::textColourId, tmTheme::tremColour);
-    link.setFont (juce::Font (juce::FontOptions (13.5f)), false);
+    link.setText ("https://omega9.web.app", juce::dontSendNotification);
+    link.setFont (juce::Font (juce::FontOptions (13.5f)));
+    link.setColour (juce::Label::textColourId, tmTheme::tremColour);
     link.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (link);
 }
@@ -473,9 +473,14 @@ void TrePanEditor::AboutCard::resized()
     auto row = [&a] { return a.removeFromTop (rowH); };
 
     infoLines.setBounds (row());                 // Version, Author
+
     auto web = row();                            // Website: + clickable link
     webPrefix.setBounds (web.removeFromLeft (62));
+
+    // The link is a plain Label, so it shares the metrics of the rows above and
+    // below and needs no manual baseline correction.
     link.setBounds (web);
+
     webTail.setBounds (a.removeFromTop (rowH * 2));
 }
 
