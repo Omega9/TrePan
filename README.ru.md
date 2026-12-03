@@ -5,8 +5,8 @@
 
 | Папка | Что это |
 |---|---|
-| `Source/`, `CMakeLists.txt`, `CMakePresets.json` | Исходники плагина на JUCE 8 (C++17), открываются в Visual Studio / Xcode / CLion / JUCE-совместимых IDE |
-| `JUCE/` | Вендорная копия JUCE 8.0.4 (модули + лёгкий CMake-ядро), сеть при сборке не нужна. В git не хранится — подтягивается клоном (см. ниже) |
+| `Source/`, `CMakeLists.txt`, `CMakePresets.json` | Исходники плагина на JUCE 9 (C++17), открываются в Visual Studio / Xcode / CLion / JUCE-совместимых IDE |
+| `JUCE/` | В git не хранится. JUCE 9.0.6 скачивается CMake через `FetchContent` при конфигурации; локальную копию можно указать через `-DJUCE_DIR`. |
 | `releases/` | Готовые бинарники по платформам (в git не хранятся) |
 | `scripts/build.sh`, `scripts/build.bat` | Скрипты сборки одной командой |
 
@@ -135,7 +135,7 @@ Source/
   LookAndFeel.h            тёмная тема, ручки, тумблеры
 CMakeLists.txt             сборка VST3 + Standalone
 CMakePresets.json          пресеты Linux / Windows / macOS
-JUCE/                      вендорный JUCE 8.0.4
+JUCE/                      скачивается JUCE 9.0.6 (build/_deps)
 ```
 
 ## Что делает плагин

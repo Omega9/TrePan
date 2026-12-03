@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Pinned JUCE release. Override with -DJUCE_VERSION=<tag>.
 set(JUCE_VERSION "9.0.6" CACHE STRING "JUCE git tag to fetch")
 
-project(TrePan VERSION 1.0.0 LANGUAGES C CXX)
+project(TrePan VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,27 +13,21 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # checkout is supplied with -DJUCE_DIR=/path/to/JUCE.
 include(FetchContent)
 
-if (NOT DEFINED JUCE_DIR)
-  set(JUCE_DIR "${CMAKE_BINARY_DIR}/_deps/JUCE-src")
+# A local checkout wins; otherwise FetchContent both downloads and adds JUCE,
+# so add_subdirectory must not be called a second time (duplicate targets).
+if (DEFINED JUCE_DIR)
   if (NOT EXISTS "${JUCE_DIR}/CMakeLists.txt")
-    FetchContent_Declare(JUCE
-      GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-      GIT_TAG        ${JUCE_VERSION}
-      GIT_SHALLOW    TRUE)
-    FetchContent_MakeAvailable(JUCE)
-    set(JUCE_DIR "${juce_SOURCE_DIR}")
+    message(FATAL_ERROR "JUCE not found at '${JUCE_DIR}'.")
   endif()
-endif()
-
-if (NOT EXISTS "${JUCE_DIR}/CMakeLists.txt")
-  message(FATAL_ERROR
-    "JUCE not found at '${JUCE_DIR}'.\n"
-    "Pass -DJUCE_DIR=<path to JUCE> or let CMake fetch it from git.")
-endif()
-
-if (EXISTS "${JUCE_DIR}/CMakeLists.txt")
-  message(STATUS "Using JUCE at ${JUCE_DIR}")
+  message(STATUS "Using local JUCE at ${JUCE_DIR}")
   add_subdirectory("${JUCE_DIR}" JUCE)
+else()
+  message(STATUS "Fetching JUCE ${JUCE_VERSION}")
+  FetchContent_Declare(JUCE
+    GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+    GIT_TAG        ${JUCE_VERSION}
+    GIT_SHALLOW    TRUE)
+  FetchContent_MakeAvailable(JUCE)
 endif()
 
 # --- Plugin -----------------------------------------------------------------
@@ -62,7 +56,7 @@ target_sources(TrePan PRIVATE
 target_compile_definitions(TrePan PRIVATE
   JucePlugin_Name="TrePan"
   JucePlugin_Desc="TrePan"
-  JucePlugin_VersionString="1.0.0"
+  JucePlugin_VersionString="1.1.0"
   JUCE_WEB_BROWSER=0
   JUCE_USE_CURL=0
   JUCE_VST3_CAN_REPLACE_VST2=0

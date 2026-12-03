@@ -4,8 +4,8 @@ A combined modulation effect for DAWs: Tremolo + Auto-Pan + Doppler.
 
 | Directory | Contents |
 |---|---|
-| `Source/`, `CMakeLists.txt`, `CMakePresets.json` | JUCE 8 (C++17) plugin sources; opens in Visual Studio / Xcode / CLion and any CMake-capable IDE |
-| `JUCE/` | Vendored JUCE 8.0.4 (modules plus a minimal CMake core), no network needed for builds. Not tracked in git — fetch it with a clone (see below) |
+| `Source/`, `CMakeLists.txt`, `CMakePresets.json` | JUCE 9 (C++17) plugin sources; opens in Visual Studio / Xcode / CLion and any CMake-capable IDE |
+| `JUCE/` | Not tracked in git. JUCE 9.0.6 is fetched by CMake `FetchContent` at configure time; a local checkout can be used with `-DJUCE_DIR`. |
 | `releases/` | Prebuilt binaries per platform (not tracked in git) |
 | `scripts/build.sh`, `scripts/build.bat` | One-command build scripts |
 
@@ -134,7 +134,7 @@ Source/
   LookAndFeel.h            dark theme, knobs, toggles
 CMakeLists.txt             VST3 + Standalone build
 CMakePresets.json          Linux / Windows / macOS presets
-JUCE/                      vendored JUCE 8.0.4
+JUCE/                      fetched JUCE 9.0.6 (build/_deps)
 ```
 
 ## What the plugin does

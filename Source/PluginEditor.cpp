@@ -420,9 +420,9 @@ TrePanEditor::AboutCard::AboutCard()
     // Update this block with every release.
     // The website is not listed here: it is a separate clickable line below.
     const juce::String info =
-        "Version: 1.0.0\n"
+        "Version: 1.1.0\n"
         "Author: Eoin Gairleog aka Omega9\n"
-        "Framework: JUCE 8 (C++17)\n"
+        "Framework: JUCE 9.0.6 (C++17)\n"
         "Vibes: GigaChat Reason";
 
     infoLines.setText (info, juce::dontSendNotification);
