@@ -414,6 +414,13 @@ void TrePanEditor::makeLabel (juce::Label& l, const juce::String& text)
 // -----------------------------------------------------------------------------
 //  About: in-window card
 // -----------------------------------------------------------------------------
+// The size used by every row of the About card. A single owner keeps the line
+// pitch identical for the text block and for the clickable Website row.
+juce::Font TrePanEditor::AboutCard::aboutFont()
+{
+    return juce::Font (juce::FontOptions (13.5f));
+}
+
 TrePanEditor::AboutCard::AboutCard()
 {
     title.setColour (juce::Label::textColourId, tmTheme::text);
@@ -421,34 +428,34 @@ TrePanEditor::AboutCard::AboutCard()
     addAndMakeVisible (title);
 
     // Update this block with every release.
-    // Website sits on its own line directly under Author; the link itself is a
-    // separate HyperlinkButton sharing that line, so the row stays on the grid.
+    // One Label owns all five rows, so they share font metrics and line pitch.
+    // The Website line is left blank here and filled by a clickable child Label
+    // laid out on exactly that row by resized().
     const juce::String info =
         "Version: 1.2.0\n"
-        "Author: Eoin Gairleog aka Omega9";
+        "Author: Eoin Gairleog aka Omega9"
+        "\n\n"
+        "Framework: JUCE 9.0.6 (C++17)\n"
+        "Vibes: GigaChat Reason";
 
     infoLines.setText (info, juce::dontSendNotification);
-    infoLines.setFont (juce::Font (juce::FontOptions (13.5f)));
+    infoLines.setFont (aboutFont());
     infoLines.setColour (juce::Label::textColourId, tmTheme::text);
     infoLines.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (infoLines);
 
-    webTail.setText ("Framework: JUCE 9.0.6 (C++17)\nVibes: GigaChat Reason",
-                     juce::dontSendNotification);
-    webTail.setFont (juce::Font (juce::FontOptions (13.5f)));
-    webTail.setColour (juce::Label::textColourId, tmTheme::text);
-    webTail.setJustificationType (juce::Justification::topLeft);
-    addAndMakeVisible (webTail);
-
-    webPrefix.setFont (juce::Font (juce::FontOptions (13.5f)));
+    // Only the prefix is drawn as text; the link itself covers the rest of the
+    // row, starting right after the prefix.
+    webPrefix.setText ("Website:", juce::dontSendNotification);
+    webPrefix.setFont (aboutFont());
     webPrefix.setColour (juce::Label::textColourId, tmTheme::text);
-    webPrefix.setJustificationType (juce::Justification::centredLeft);
+    webPrefix.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (webPrefix);
 
     link.setText ("https://omega9.web.app", juce::dontSendNotification);
-    link.setFont (juce::Font (juce::FontOptions (13.5f)));
+    link.setFont (aboutFont());
     link.setColour (juce::Label::textColourId, tmTheme::tremColour);
-    link.setJustificationType (juce::Justification::centredLeft);
+    link.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (link);
 }
 
@@ -467,21 +474,20 @@ void TrePanEditor::AboutCard::resized()
     title.setBounds (a.removeFromTop (34));
     a.removeFromTop (6);
 
-    // Every row uses the same line height, so the Website link is level with
-    // the text above and below it.
-    constexpr int rowH = 18;
-    auto row = [&a] { return a.removeFromTop (rowH); };
+    // All rows live inside one Label; the Website row is index 2 (0-based).
+    const juce::Font f = aboutFont();
+    const int lineH = juce::roundToInt (f.getHeight() + 0.5f);
+    const int top   = a.getY();
 
-    infoLines.setBounds (row());                 // Version, Author
+    infoLines.setBounds (a);
 
-    auto web = row();                            // Website: + clickable link
-    webPrefix.setBounds (web.removeFromLeft (62));
+    // The website row is the third line of the block: Version, Author, Website.
+    const int webY = top + lineH * 2;
+    const int prefixW = juce::GlyphArrangement::getStringWidthInt (f, "Website:") + 6;
 
-    // The link is a plain Label, so it shares the metrics of the rows above and
-    // below and needs no manual baseline correction.
-    link.setBounds (web);
-
-    webTail.setBounds (a.removeFromTop (rowH * 2));
+    webPrefix.setBounds (a.getX(), webY, prefixW, lineH);
+    link.setBounds (a.getX() + prefixW + 2, webY,
+                    juce::jmax (10, a.getWidth() - prefixW - 2), lineH);
 }
 
 void TrePanEditor::DiceButton::paintButton (juce::Graphics& g, bool over, bool down)
