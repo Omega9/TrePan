@@ -100,10 +100,10 @@ private:
         bool   forceStart = false;
     };
 
-    void resetModuleState() noexcept;
+    void resetModuleState();
     float readWaveform (int wave, double phase, Lfo& l) const noexcept;
     void  seedRandom (Lfo& l) noexcept;
-    void  applyParameters() noexcept;
+    void  applyParameters();
 
     // Pan law: gains for position p in [-1;1] with panLaw in [-1;1].
     static void panGains (float pos, float panLaw, float& gl, float& gr) noexcept;

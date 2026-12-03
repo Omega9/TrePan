@@ -21,8 +21,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build libasound2-dev libfreetype6-dev \
-            libfontconfig1-dev libx11-dev libxext-dev libxinerama-dev libxrandr-dev \
-            libxcursor-dev libxcomposite-dev libgl1-mesa-dev libcurl4-openssl-dev
+            libfontconfig1-dev libx11-dev libx11-xcb-dev libxext-dev libxinerama-dev \
+            libxrandr-dev libxcursor-dev libxcomposite-dev libxi-dev libgl1-mesa-dev \
+            libcurl4-openssl-dev
 
       - name: Fetch JUCE
         run: git clone --depth 1 --branch ${{ env.JUCE_BRANCH }} https://github.com/juce-framework/JUCE.git JUCE
@@ -73,7 +74,7 @@ jobs:
           path: TrePan-*-windows-x64.zip
 
   macOS:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
