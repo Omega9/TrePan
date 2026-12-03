@@ -152,7 +152,7 @@ void TrePanEditor::StageView::paint (juce::Graphics& g)
     // Doppler changes the dot size: bigger while the source approaches,
     // smaller while it recedes, mirroring the pitch shift.
     const float dop = live.dopOn ? juce::jlimit (-1.0f, 1.0f, live.dopValue) : 0.0f;
-    const float radius = 5.0f * (1.0f + 0.55f * dop);
+    const float radius = 8.0f * (1.0f + 0.55f * dop);
     const juce::Colour lit = tmTheme::tremColour.interpolatedWith (juce::Colours::white, 0.55f);
     const juce::Colour dark = tmTheme::tremColour.withMultipliedBrightness (0.38f);
 
@@ -164,7 +164,7 @@ void TrePanEditor::StageView::paint (juce::Graphics& g)
     g.setColour (dark.interpolatedWith (lit, tg));
     g.fillEllipse (px - radius, py - radius, radius * 2.0f, radius * 2.0f);
     g.setColour (juce::Colours::white.withAlpha (0.10f + 0.35f * tg));
-    g.drawEllipse (px - radius, py - radius, radius * 2.0f, radius * 2.0f, 1.2f);
+    g.drawEllipse (px - radius, py - radius, radius * 2.0f, radius * 2.0f, 1.6f);
 
     // Pan law caption on the stage itself
     g.setFont (uiFont (9.5f));
