@@ -9,7 +9,7 @@ using namespace tmod;
 namespace
 {
 constexpr int BaseWidth  = 1000;
-constexpr int BaseHeight = 700;
+constexpr int BaseHeight = 718;
 
 inline juce::Font uiFont (float size, bool bold = false)
 {
@@ -823,7 +823,7 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
     addAndMakeVisible (meter);
 
     setResizable (true, true);
-    setResizeLimits (900, 620, 1800, 1100);
+    setResizeLimits (900, 638, 1800, 1100);
 
     // Size is set only after all child components exist:
     // setSize() calls resized() synchronously.
@@ -838,7 +838,7 @@ void TrePanEditor::paint (juce::Graphics& g)
     g.fillAll (tmTheme::bg);
 
     // Header
-    auto head = getLocalBounds().removeFromTop (58).toFloat();
+    auto head = getLocalBounds().removeFromTop (76).toFloat();
     juce::ColourGradient gr (tmTheme::panelHi, head.getX(), head.getY(),
                              tmTheme::panel.darker (0.25f), head.getX(), head.getBottom(), false);
     g.setGradientFill (gr);
@@ -846,9 +846,9 @@ void TrePanEditor::paint (juce::Graphics& g)
     g.setColour (tmTheme::metalHi.withAlpha (0.10f));
     g.drawHorizontalLine (0, 0.0f, (float) getWidth());
     g.setColour (tmTheme::stroke);
-    g.drawHorizontalLine (57, 0.0f, (float) getWidth());
+    g.drawHorizontalLine (75, 0.0f, (float) getWidth());
     g.setColour (tmTheme::metalLo.withAlpha (0.55f));
-    g.drawHorizontalLine (58, 0.0f, (float) getWidth());
+    g.drawHorizontalLine (76, 0.0f, (float) getWidth());
 
     // Section panels
     for (int m = 0; m < tmod::NumModules; ++m)
@@ -884,10 +884,10 @@ void TrePanEditor::resized()
 {
     auto area = getLocalBounds();
 
-    auto header = area.removeFromTop (58).reduced (12, 0);
-    titleButton.setBounds (header.removeFromLeft (300).reduced (0, 2));
+    auto header = area.removeFromTop (76).reduced (12, 0);
+    titleButton.setBounds (header.removeFromLeft (380).reduced (0, 4));
     // Dice button sits at the right edge of the header.
-    diceButton.setBounds (header.removeFromRight (44).withSizeKeepingCentre (36, 36));
+    diceButton.setBounds (header.removeFromRight (50).withSizeKeepingCentre (42, 42));
 
     // About card is centred and drawn above the other components.
     if (aboutCard.isVisible())

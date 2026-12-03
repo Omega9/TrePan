@@ -114,11 +114,12 @@ private:
 
         void paintButton (juce::Graphics& g, bool over, bool) override
         {
-            auto b = getLocalBounds().toFloat().reduced (0.0f, 2.0f);
+            auto b = getLocalBounds().toFloat().reduced (0.0f, 1.0f);
 
-            // Engraved trepan on the left, then the lettering.
-            const float glyphW = juce::jmin (b.getHeight() - 2.0f, 34.0f);
-            auto glyph = b.removeFromLeft (glyphW + 8.0f).withSizeKeepingCentre (glyphW, glyphW - 4.0f);
+            // Inscribed trepan on the left, then the lettering at matching size.
+            const float glyphW = juce::jmin (b.getHeight() - 2.0f, 64.0f);
+            auto glyph = b.removeFromLeft (glyphW + 14.0f)
+                          .withSizeKeepingCentre (glyphW, glyphW - 6.0f);
 
             const auto& img = drillImage();
             if (img.isValid())
@@ -128,8 +129,10 @@ private:
                                           over ? tmTheme::metalHi : tmTheme::text.withAlpha (0.88f));
 
             g.setColour (over ? tmTheme::metalHi : tmTheme::text);
-            g.setFont (juce::Font (juce::FontOptions ("DejaVu Serif", 30.0f, juce::Font::bold)));
-            g.drawText ("TrePan", b.reduced (2.0f, 0.0f),
+            g.setFont (juce::Font (juce::FontOptions ("DejaVu Serif",
+                                                      juce::jlimit (30.0f, 50.0f, b.getHeight() * 0.72f),
+                                                      juce::Font::bold)));
+            g.drawText ("TrePan", b.reduced (4.0f, 0.0f),
                         juce::Justification::centredLeft, false);
         }
     };
