@@ -512,25 +512,52 @@ void TrePanEditor::AboutCard::resized()
 
 void TrePanEditor::DiceButton::paintButton (juce::Graphics& g, bool over, bool down)
 {
-    auto b = getLocalBounds().toFloat().reduced (4.0f);
-    const auto r = juce::jmin (b.getWidth(), b.getHeight()) * 0.5f;
-    b = b.withSizeKeepingCentre (r * 2.0f, r * 2.0f);
+    // A real die: rounded square face in worn metal, dots per value.
+    auto b = getLocalBounds().toFloat().reduced (3.0f);
+    const float side = juce::jmin (b.getWidth(), b.getHeight());
+    b = b.withSizeKeepingCentre (side, side);
+    const float corner = side * 0.22f;
 
-    juce::ColourGradient kg (tmTheme::metalHi.withAlpha (over ? 0.42f : 0.30f), b.getX(), b.getY(),
-                             tmTheme::metalLo.withAlpha (down ? 0.85f : 0.70f), b.getRight(), b.getBottom(),
-                             false);
+    juce::ColourGradient kg (tmTheme::metalHi.withAlpha (over ? 0.40f : 0.28f),
+                             b.getX(), b.getY(),
+                             tmTheme::metalLo.withAlpha (down ? 0.85f : 0.72f),
+                             b.getRight(), b.getBottom(), false);
     g.setGradientFill (kg);
-    g.fillEllipse (b);
-    g.setColour (tmTheme::stroke.brighter (over ? 0.40f : 0.16f));
-    g.drawEllipse (b.reduced (0.5f), 1.2f);
+    g.fillRoundedRectangle (b, corner);
+    g.setColour (tmTheme::stroke.brighter (over ? 0.42f : 0.18f));
+    g.drawRoundedRectangle (b.reduced (0.5f), corner, 1.2f);
 
-    // Three dots on the diagonal make a recognisable die.
-    g.setColour (tmTheme::text);
-    const float d = juce::jmax (2.2f, r * 0.22f);
+    // Pips in a 3x3 grid, inset from the face edge.
+    const float inset = side * 0.26f;
+    const float step  = side * 0.24f;
+    const float d     = juce::jmax (2.6f, side * 0.115f);
     const float cx = b.getCentreX(), cy = b.getCentreY();
-    const float step = r * 0.45f;
-    for (float k = -1.0f; k <= 1.0f; k += 1.0f)
-        g.fillEllipse (cx + k * step - d * 0.5f, cy - k * step - d * 0.5f, d, d);
+
+    auto pip = [&] (int col, int row)
+    {
+        const float x = cx + (float) (col - 1) * step - d * 0.5f;
+        const float y = cy + (float) (row - 1) * step - d * 0.5f;
+        g.setColour (tmTheme::metalLo.withAlpha (0.55f));
+        g.fillEllipse (x + 0.8f, y + 0.8f, d, d);
+        g.setColour (tmTheme::text);
+        g.fillEllipse (x, y, d, d);
+    };
+
+    juce::ignoreUnused (inset);
+
+    static const int patterns[6][9] =
+    {
+        { 0,0,0,  0,1,0,  0,0,0 },   // 1
+        { 1,0,0,  0,1,0,  0,0,1 },   // 2
+        { 1,0,0,  0,1,0,  0,0,1 },   // 3 is the same layout on a die
+        { 1,0,1,  0,0,0,  1,0,1 },   // 4
+        { 1,0,1,  0,1,0,  1,0,1 },   // 5
+        { 1,0,1,  1,0,1,  1,0,1 }    // 6
+    };
+
+    for (int i = 0; i < 9; ++i)
+        if (patterns[face - 1][i] != 0)
+            pip (i % 3, i / 3);
 }
 
 void TrePanEditor::toggleAbout()
@@ -605,7 +632,7 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
     titleButton.onClick = [this] { toggleAbout(); };
 
     addAndMakeVisible (diceButton);
-    diceButton.onClick = [this] { rollRandom(); };
+    diceButton.onClick = [this] { diceButton.roll(); rollRandom(); };
 
     aboutCard.setVisible (false);
     aboutCard.onClose = [this] { toggleAbout(); };

@@ -108,6 +108,7 @@ public:
         setColour (juce::Slider::textBoxTextColourId,         tmTheme::text);
         setColour (juce::Slider::textBoxOutlineColourId,      juce::Colours::transparentBlack);
         setColour (juce::Slider::textBoxBackgroundColourId,   juce::Colours::transparentBlack);
+        setColour (juce::TooltipWindow::textColourId,         tmTheme::text);
         setColour (juce::Label::textColourId,                 tmTheme::text);
         setColour (juce::ComboBox::backgroundColourId,        tmTheme::panelHi);
         setColour (juce::ComboBox::textColourId,              tmTheme::text);
@@ -129,6 +130,11 @@ public:
         setColour (juce::TooltipWindow::backgroundColourId,   tmTheme::panel);
         setColour (juce::TooltipWindow::textColourId,         tmTheme::text);
         setColour (juce::TooltipWindow::outlineColourId,      tmTheme::stroke);
+
+        // The value bubble while dragging a knob comes from BubbleComponent.
+        // Its own colour ids have to be set or JUCE falls back to blue.
+        setColour (juce::BubbleComponent::backgroundColourId, tmTheme::panelHi);
+        setColour (juce::BubbleComponent::outlineColourId,    tmTheme::stroke.brighter (0.25f));
     }
 
     void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h,

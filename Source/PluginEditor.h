@@ -196,7 +196,21 @@ private:
     {
     public:
         DiceButton() : juce::Button ("dice") { setTooltip ("Randomise settings"); }
+
+        // Shows a real die face; the value changes on every press together with
+        // the parameters, so the button reports what was rolled.
+        void roll()
+        {
+            face = 1 + juce::Random::getSystemRandom().nextInt (6);
+            repaint();
+        }
+
+        int getFace() const noexcept { return face; }
+
         void paintButton (juce::Graphics& g, bool over, bool) override;
+
+    private:
+        int face = 6;
     };
     DiceButton diceButton;
     juce::TextButton   resetPhaseButton { "Reset Phase" };
