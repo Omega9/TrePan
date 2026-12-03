@@ -486,8 +486,12 @@ void TrePanEditor::AboutCard::resized()
     const int prefixW = juce::GlyphArrangement::getStringWidthInt (f, "Website:") + 6;
 
     webPrefix.setBounds (a.getX(), webY, prefixW, lineH);
-    link.setBounds (a.getX() + prefixW + 2, webY,
-                    juce::jmax (10, a.getWidth() - prefixW - 2), lineH);
+
+    // The link Label draws its text one border inset lower than the block; lift
+    // its whole box by that amount so both sit on the same visual baseline.
+    const int inset = webPrefix.getBorderSize().getTopAndBottom();
+    link.setBounds (a.getX() + prefixW + 2, webY - inset,
+                    juce::jmax (10, a.getWidth() - prefixW - 2), lineH + inset * 2);
 }
 
 void TrePanEditor::DiceButton::paintButton (juce::Graphics& g, bool over, bool down)
