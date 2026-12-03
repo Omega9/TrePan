@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # Pinned JUCE release. Override with -DJUCE_VERSION=<tag>.
 set(JUCE_VERSION "9.0.6" CACHE STRING "JUCE git tag to fetch")
 
-project(TrePan VERSION 1.2.0 LANGUAGES C CXX)
+project(TrePan VERSION 1.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,12 +30,17 @@ else()
   FetchContent_MakeAvailable(JUCE)
 endif()
 
+# --- CLAP support -----------------------------------------------------------
+# clap-juce-extensions is vendored under third_party so the build needs no
+# network. It must be included before juce_add_plugin.
+add_subdirectory(third_party/clap-juce-extensions EXCLUDE_FROM_ALL)
+
 # --- Plugin -----------------------------------------------------------------
 juce_add_plugin(TrePan
   COMPANY_NAME "Omega9"
   PLUGIN_MANUFACTURER_CODE MtlT
   PLUGIN_CODE Trim
-  FORMATS VST3 Standalone
+  FORMATS VST3 CLAP
   IS_SYNTH FALSE
   NEEDS_MIDI_INPUT FALSE
   NEEDS_MIDI_OUTPUT FALSE
@@ -46,8 +51,8 @@ juce_add_plugin(TrePan
 
 # Logo art: the drill is cut out of the reference render at build time and
 # embedded as binary data, so the plugin has no external file dependency.
-juce_add_binary_data(TrePanBinaryData SOURCES Source/Assets/drill_96.png
-                                                Source/Assets/drill_192.png)
+juce_add_binary_data(TrePanBinaryData SOURCES Source/Assets/drill_96.webp
+                                                Source/Assets/drill_192.webp)
 
 target_sources(TrePan PRIVATE
   Source/PluginProcessor.cpp
@@ -61,12 +66,15 @@ target_sources(TrePan PRIVATE
 target_compile_definitions(TrePan PRIVATE
   JucePlugin_Name="TrePan"
   JucePlugin_Desc="TrePan"
-  JucePlugin_VersionString="1.2.0"
+  JucePlugin_VersionString="${PROJECT_VERSION}"
   JUCE_WEB_BROWSER=0
   JUCE_USE_CURL=0
   JUCE_VST3_CAN_REPLACE_VST2=0
   JUCE_DISPLAY_SPLASH_SCREEN=0
   JUCE_REPORT_APP_USAGE=0)
+
+# Generates the CLAP target for the plugin itself.
+clap_juce_extensions_plugin(TARGET TrePan CLAP_ID "web.omega9.trepan")
 
 target_link_libraries(TrePan PRIVATE
   TrePanBinaryData

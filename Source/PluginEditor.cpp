@@ -445,15 +445,18 @@ TrePanEditor::AboutCard::AboutCard()
     title.setFont (juce::Font (juce::FontOptions ("DejaVu Serif", 46.0f, juce::Font::bold)));
     addChildComponent (title);   // hidden: the logo block draws the wordmark
 
-    // Update this block with every release.
+    // Update this block with every release. The version comes from CMake's
+    // project() version, so it can never drift from the build.
     // One Label owns all five rows, so they share font metrics and line pitch.
     // The Website line is left blank here and filled by a clickable child Label
     // laid out on exactly that row by resized().
     const juce::String info =
-        "Version: 1.2.0\n"
+        juce::String ("Version: ") + JucePlugin_VersionString + "\n"
         "Author: Eoin Gairleog aka Omega9"
         "\n\n"
-        "Framework: JUCE 9.0.6 (C++17)\n"
+        "Framework: JUCE " + juce::String (JUCE_MAJOR_VERSION) + "."
+                                   + juce::String (JUCE_MINOR_VERSION) + "."
+                                   + juce::String (JUCE_BUILDNUMBER) + " (C++17)\n"
         "Vibes: GigaChat Reason";
 
     // Text labels must not swallow clicks, or closing the card needs a second press.

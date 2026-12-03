@@ -53,9 +53,6 @@ GNU General Public License v3.0 — см. `LICENSE`. JUCE подключён
   - macOS: `~/Library/Audio/Plug-Ins/VST3/`
   - Windows: `%LOCALAPPDATA%\Programs\Common\VST3\`
   затем пересканируйте плагины в DAW.
-- `releases/linux/TrePan-standalone` — обособленное приложение с тем же
-  DSP и GUI (Linux x86_64).
-
 > Бинарники в `releases/linux/` собраны под Linux x86_64. На Windows/macOS
 > собирайте из исходников — пресеты уже готовы.
 
@@ -84,7 +81,7 @@ scripts\build.bat
 Результат:
 
 - `build/TrePan_artefacts/Release/VST3/TrePan.vst3`
-- `build/TrePan_artefacts/Release/Standalone/TrePan(.exe)`
+- `build/TrePan_artefacts/Release/CLAP/TrePan.clap`
 
 VST3 автоматически копируется CMake в пользовательскую папку VST3
 (`COPY_PLUGIN_AFTER_BUILD`).
@@ -94,7 +91,7 @@ VST3 автоматически копируется CMake в пользоват
 Проект использует стандартный CMake — открывается напрямую:
 
 - **Visual Studio 2022**: «Open Folder» → `TrePan`; пресет `vs2022`
-  применится автоматически. F5 → `TrePan_Standalone`.
+  применится автоматически.
 - **Xcode**: `cmake -S . -B build -G Xcode` затем `open build/TrePan.xcodeproj`;
   пресет `xcode` собирает universal binary (arm64 + x86_64).
 - **CLion / Qt Creator / VS Code (CMake Tools)**: открыть `CMakeLists.txt`.
@@ -113,7 +110,7 @@ Projucer не обязателен, но если нужен `.jucer`:
 2. Скопируйте файлы из `Source/` и поменяйте имя модуля в `Modules` на пути к
    `TrePan/JUCE/modules`.
 3. Всё, что нужно из CMake (`juce_add_plugin`), задайте в Projucer руками:
-   формы VST3 + Standalone, Manufacturer code `MtlT`, Plugin code `Trim`.
+   формат�� VST3 + CLAP, Manufacturer code `MtlT`, Plugin code `Trim`.
 
 ## Требования к сборке
 
@@ -133,7 +130,7 @@ Source/
   PluginProcessor.h/.cpp   DSP, параметры (APVTS), BPM-синхронизация
   PluginEditor.h/.cpp      GUI: три секции, LFO-индикаторы, уровень
   LookAndFeel.h            тёмная тема, ручки, тумблеры
-CMakeLists.txt             сборка VST3 + Standalone
+CMakeLists.txt             сборка VST3 + CLAP
 CMakePresets.json          пресеты Linux / Windows / macOS
 JUCE/                      скачивается JUCE 9.0.6 (build/_deps)
 ```
@@ -159,8 +156,7 @@ JUCE/                      скачивается JUCE 9.0.6 (build/_deps)
 
 - Сборка из этой папки проходит без ошибок и предупреждений (`ninja`,
   GCC 16, `-Wall -Wextra -Wpedantic`).
-- `ldd releases/linux/TrePan-standalone` и `ldd …/TrePan.so` — все
-  зависимости найдены.
+- `ldd …/TrePan.so` — все зависимости найдены.
 - DSP-математика (переход полярности, equal-power, BPM-сетка) проверена
   численно в Python при разработке; загрузку в DAW стоит повторить
   на вашей системе — в нашей среде нет графической сессии.

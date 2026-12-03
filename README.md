@@ -6,6 +6,7 @@ A combined modulation effect for DAWs: Tremolo + Auto-Pan + Doppler.
 |---|---|
 | `Source/`, `CMakeLists.txt`, `CMakePresets.json` | JUCE 9 (C++17) plugin sources; opens in Visual Studio / Xcode / CLion and any CMake-capable IDE |
 | `JUCE/` | Not tracked in git. JUCE 9.0.6 is fetched by CMake `FetchContent` at configure time; a local checkout can be used with `-DJUCE_DIR`. |
+| `third_party/clap-juce-extensions` | Vendored CLAP support for JUCE, with its clap and clap-helpers submodules |
 | `releases/` | Prebuilt binaries per platform (not tracked in git) |
 | `scripts/build.sh`, `scripts/build.bat` | One-command build scripts |
 
@@ -52,9 +53,6 @@ under that license (the GPLv3 option of JUCE's dual licensing).
   - macOS: `~/Library/Audio/Plug-Ins/VST3/`
   - Windows: `%LOCALAPPDATA%\Programs\Common\VST3\`
   then rescan plugins in your DAW.
-- `releases/linux/TrePan-standalone` — standalone application with the same
-  DSP and GUI (Linux x86_64).
-
 > Binaries in `releases/linux/` are built for Linux x86_64. On Windows and macOS
 > build from source — presets are ready.
 
@@ -83,7 +81,7 @@ scripts\build.bat
 Output:
 
 - `build/TrePan_artefacts/Release/VST3/TrePan.vst3`
-- `build/TrePan_artefacts/Release/Standalone/TrePan(.exe)`
+- `build/TrePan_artefacts/Release/CLAP/TrePan.clap`
 
 CMake also copies the VST3 into the user VST3 folder
 (`COPY_PLUGIN_AFTER_BUILD`).
@@ -93,7 +91,7 @@ CMake also copies the VST3 into the user VST3 folder
 The project is plain CMake and opens directly:
 
 - **Visual Studio 2022**: “Open Folder” → `TrePan`; the `vs2022` preset is
-  picked up automatically. F5 → `TrePan_Standalone`.
+  picked up automatically.
 - **Xcode**: `cmake -S . -B build -G Xcode` then `open build/TrePan.xcodeproj`;
   the `xcode` preset builds a universal binary (arm64 + x86_64).
 - **CLion / Qt Creator / VS Code (CMake Tools)**: open `CMakeLists.txt`.
@@ -112,7 +110,7 @@ Projucer is not required, but if you need a `.jucer` file:
 2. Copy the files from `Source/` and point the modules path in `Modules` to
    `TrePan/JUCE/modules`.
 3. Set everything CMake does through `juce_add_plugin` manually in Projucer:
-   VST3 + Standalone formats, manufacturer code `MtlT`, plugin code `Trim`.
+   VST3 + CLAP formats, manufacturer code `MtlT`, plugin code `Trim`.
 
 ## Build requirements
 
@@ -132,7 +130,7 @@ Source/
   PluginProcessor.h/.cpp   DSP, parameters (APVTS), BPM sync
   PluginEditor.h/.cpp      GUI: three sections, LFO views, level meter
   LookAndFeel.h            dark theme, knobs, toggles
-CMakeLists.txt             VST3 + Standalone build
+CMakeLists.txt             VST3 + CLAP build
 CMakePresets.json          Linux / Windows / macOS presets
 JUCE/                      fetched JUCE 9.0.6 (build/_deps)
 ```
@@ -158,8 +156,7 @@ Russian version of this document: `README.ru.md`.
 
 - The build in this tree completes without errors or warnings (`ninja`,
   GCC 16, `-Wall -Wextra -Wpedantic`).
-- `ldd releases/linux/TrePan-standalone` and `ldd …/TrePan.so` report no
-  missing dependencies.
+- `ldd …/TrePan.so` reports no missing dependencies.
 - DSP math (equal-power, BPM grid, loudness compensation) was checked
   numerically in Python during development. Loading in a DAW should be
   re-tested on your machine — the build environment has no graphical session.
