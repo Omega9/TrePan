@@ -6,7 +6,6 @@ A combined modulation effect for DAWs: Tremolo + Auto-Pan + Doppler.
 |---|---|
 | `Source/`, `CMakeLists.txt`, `CMakePresets.json` | JUCE 9 (C++17) plugin sources; opens in Visual Studio / Xcode / CLion and any CMake-capable IDE |
 | `JUCE/` | Not tracked in git. JUCE 9.0.6 is fetched by CMake `FetchContent` at configure time; a local checkout can be used with `-DJUCE_DIR`. |
-| `third_party/clap-juce-extensions` | Vendored CLAP support for JUCE, with its clap and clap-helpers submodules |
 | `releases/` | Prebuilt binaries per platform (not tracked in git) |
 | `scripts/build.sh`, `scripts/build.bat` | One-command build scripts |
 
@@ -81,7 +80,6 @@ scripts\build.bat
 Output:
 
 - `build/TrePan_artefacts/Release/VST3/TrePan.vst3`
-- `build/TrePan_artefacts/Release/CLAP/TrePan.clap`
 
 CMake also copies the VST3 into the user VST3 folder
 (`COPY_PLUGIN_AFTER_BUILD`).
@@ -110,7 +108,7 @@ Projucer is not required, but if you need a `.jucer` file:
 2. Copy the files from `Source/` and point the modules path in `Modules` to
    `TrePan/JUCE/modules`.
 3. Set everything CMake does through `juce_add_plugin` manually in Projucer:
-   VST3 + CLAP formats, manufacturer code `MtlT`, plugin code `Trim`.
+   VST3 format, manufacturer code `MtlT`, plugin code `Trim`.
 
 ## Build requirements
 
@@ -130,7 +128,7 @@ Source/
   PluginProcessor.h/.cpp   DSP, parameters (APVTS), BPM sync
   PluginEditor.h/.cpp      GUI: three sections, LFO views, level meter
   LookAndFeel.h            dark theme, knobs, toggles
-CMakeLists.txt             VST3 + CLAP build
+CMakeLists.txt             VST3 build
 CMakePresets.json          Linux / Windows / macOS presets
 JUCE/                      fetched JUCE 9.0.6 (build/_deps)
 ```

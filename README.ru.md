@@ -81,7 +81,6 @@ scripts\build.bat
 Результат:
 
 - `build/TrePan_artefacts/Release/VST3/TrePan.vst3`
-- `build/TrePan_artefacts/Release/CLAP/TrePan.clap`
 
 VST3 автоматически копируется CMake в пользовательскую папку VST3
 (`COPY_PLUGIN_AFTER_BUILD`).
@@ -110,7 +109,7 @@ Projucer не обязателен, но если нужен `.jucer`:
 2. Скопируйте файлы из `Source/` и поменяйте имя модуля в `Modules` на пути к
    `TrePan/JUCE/modules`.
 3. Всё, что нужно из CMake (`juce_add_plugin`), задайте в Projucer руками:
-   формат�� VST3 + CLAP, Manufacturer code `MtlT`, Plugin code `Trim`.
+   формат VST3, Manufacturer code `MtlT`, Plugin code `Trim`.
 
 ## Требования к сборке
 
@@ -130,7 +129,7 @@ Source/
   PluginProcessor.h/.cpp   DSP, параметры (APVTS), BPM-синхронизация
   PluginEditor.h/.cpp      GUI: три секции, LFO-индикаторы, уровень
   LookAndFeel.h            тёмная тема, ручки, тумблеры
-CMakeLists.txt             сборка VST3 + CLAP
+CMakeLists.txt             сборка VST3
 CMakePresets.json          пресеты Linux / Windows / macOS
 JUCE/                      скачивается JUCE 9.0.6 (build/_deps)
 ```

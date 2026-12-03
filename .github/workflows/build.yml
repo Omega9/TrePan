@@ -31,7 +31,6 @@ jobs:
         run: |
           mkdir -p out
           cp -r build/TrePan_artefacts/Release/VST3/TrePan.vst3 out/
-          cp build/TrePan_artefacts/Release/CLAP/TrePan.clap out/
           tar -czf TrePan-${GITHUB_REF_NAME:-dev}-linux-x86_64.tar.gz -C out .
 
       - uses: actions/upload-artifact@v4
@@ -55,7 +54,6 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
           Copy-Item -Recurse "build/TrePan_artefacts/Release/VST3/TrePan.vst3" out/
-          Copy-Item "build/TrePan_artefacts/Release/CLAP/TrePan.clap" "out/TrePan.clap"
           Compress-Archive -Path "out/*" -DestinationPath "TrePan-${{ github.ref_name }}-windows-x64.zip"
 
       - uses: actions/upload-artifact@v4
@@ -78,7 +76,6 @@ jobs:
         run: |
           mkdir -p out
           cp -R build/TrePan_artefacts/Release/VST3/TrePan.vst3 out/
-          cp -R build/TrePan_artefacts/Release/CLAP/TrePan.clap out/
           tar -czf TrePan-${GITHUB_REF_NAME:-dev}-macOS-universal.tar.gz -C out .
 
       - uses: actions/upload-artifact@v4
