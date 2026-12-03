@@ -1,4 +1,4 @@
-# --- Сборка ---
+# --- Build output ---
 build/
 cmake-build-*/
 CMakeFiles/
@@ -20,19 +20,22 @@ juce_vst3_helper
 *.clap/
 *.app/
 
-# --- Вендорная копия JUCE (в git не храним) ---
+# --- Vendored JUCE (fetched by CMake, never committed) ---
 JUCE/
 
-# --- Готовые сборки и архивы ---
+# --- Packaged binaries and archives ---
 dist/
 releases/
 *.tar.gz
 *.zip
 
-# --- IDE и ОС ---
+# --- IDE and OS ---
 .vscode/
 .idea/
 *.user
 *.suo
 .DS_Store
 Thumbs.db
+
+# --- Source artwork kept outside the repository ---
+TrePan.png
