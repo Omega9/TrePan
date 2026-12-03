@@ -99,44 +99,55 @@ private:
     TrePanProcessor& processor;
     TMLookAndFeel lnf;
 
+    // The drill from the reference render, cut out and embedded as PNG.
+    static const juce::Image& drillImage()
+    {
+        static const juce::Image img = juce::ImageCache::getFromMemory (
+            BinaryData::drill_96_png, BinaryData::drill_96_pngSize);
+        return img;
+    }
+
+    // One routine draws the drill and the wordmark, used by the header button
+    // and by the About card, so the two can never differ.
+    static void paintLogoBlock (juce::Graphics& g, juce::Rectangle<float> b,
+                                juce::Colour c, bool brightGlyph)
+    {
+        // Drill flush against the wordmark: no gap between them.
+        const float glyphW = juce::jmin (b.getHeight() - 2.0f, 64.0f);
+        auto glyph = b.withX (b.getX() - 12.0f)
+                      .withSizeKeepingCentre (glyphW, glyphW - 6.0f);
+
+        const auto& img = drillImage();
+        if (img.isValid())
+            g.drawImage (img, glyph, juce::RectanglePlacement::centred, false);
+        else
+            tmTheme::drawTrepanGlyph (g, glyph,
+                                      brightGlyph ? tmTheme::metalHi() : c.withAlpha (0.88f));
+
+        g.setColour (brightGlyph ? tmTheme::metalHi() : c);
+        g.setFont (juce::Font (juce::FontOptions ("DejaVu Serif",
+                                                  juce::jlimit (30.0f, 50.0f, b.getHeight() * 0.72f),
+                                                  juce::Font::bold)));
+        g.drawText ("TrePan", b.withTrimmedLeft (glyphW - 26.0f).translated (-26.0f, 0.0f),
+                    juce::Justification::centredLeft, false);
+    }
+
+    static float logoTextLeft (juce::Rectangle<float> b)
+    {
+        const float glyphW = juce::jmin (b.getHeight() - 2.0f, 64.0f);
+        return b.getX() + glyphW - 52.0f;
+    }
+
     // Title is a button: clicking it shows the About card.
     class TitleButton final : public juce::Button
     {
     public:
         TitleButton() : juce::Button ("about") { setTooltip ("About TrePan"); }
 
-        // The drill from the reference render, cut out and embedded as PNG.
-        static const juce::Image& drillImage()
-        {
-            static const juce::Image img = juce::ImageCache::getFromMemory (
-                BinaryData::drill_96_png, BinaryData::drill_96_pngSize);
-            return img;
-        }
-
         void paintButton (juce::Graphics& g, bool over, bool) override
         {
-            auto b = getLocalBounds().toFloat().reduced (0.0f, 1.0f);
-
-            // Drill on the left, the title text right next to it.
-            const float glyphW = juce::jmin (b.getHeight() - 2.0f, 64.0f);
-            auto glyph = b.removeFromLeft (glyphW + 6.0f)
-                          .withSizeKeepingCentre (glyphW, glyphW - 6.0f);
-            glyph.translate (-8.0f, 0.0f);
-
-            const auto& img = drillImage();
-            if (img.isValid())
-                g.drawImage (img, glyph, juce::RectanglePlacement::centred, false);
-            else
-                tmTheme::drawTrepanGlyph (g, glyph,
-                                          over ? tmTheme::metalHi() : tmTheme::text().withAlpha (0.88f));
-
-            g.setColour (over ? tmTheme::metalHi() : tmTheme::text());
-            g.setFont (juce::Font (juce::FontOptions ("DejaVu Serif",
-                                                      juce::jlimit (30.0f, 50.0f,
-                                                                    b.getHeight() * 0.72f),
-                                                      juce::Font::bold)));
-            g.drawText ("TrePan", b.reduced (4.0f, 0.0f),
-                        juce::Justification::centredLeft, false);
+            const auto b = getLocalBounds().toFloat().reduced (0.0f, 1.0f);
+            paintLogoBlock (g, b, over ? tmTheme::metalHi() : tmTheme::text(), over);
         }
     };
 
@@ -203,18 +214,13 @@ private:
             repaint();
         }
     private:
-        // Logo drawn from the same embedded drill used by the title button.
+        // Same drill and wordmark as the header, drawn by the shared routine.
         class DrillLogo final : public juce::Component
         {
         public:
             void paint (juce::Graphics& g) override
             {
-                auto b = getLocalBounds().toFloat();
-                const auto& img = TitleButton::drillImage();
-                if (img.isValid())
-                    g.drawImage (img, b, juce::RectanglePlacement::fillDestination, false);
-                else
-                    tmTheme::drawTrepanGlyph (g, b, tmTheme::text());
+                paintLogoBlock (g, getLocalBounds().toFloat(), tmTheme::text(), false);
             }
         };
         DrillLogo           logo;

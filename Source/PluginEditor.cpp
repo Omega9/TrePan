@@ -442,8 +442,8 @@ TrePanEditor::AboutCard::AboutCard()
     addAndMakeVisible (logo);
 
     title.setColour (juce::Label::textColourId, tmTheme::text());
-    title.setFont (juce::Font (juce::FontOptions (46.0f, juce::Font::bold)));
-    addAndMakeVisible (title);
+    title.setFont (juce::Font (juce::FontOptions ("DejaVu Serif", 46.0f, juce::Font::bold)));
+    addChildComponent (title);   // hidden: the logo block draws the wordmark
 
     // Update this block with every release.
     // One Label owns all five rows, so they share font metrics and line pitch.
@@ -492,12 +492,11 @@ void TrePanEditor::AboutCard::paint (juce::Graphics& g)
 void TrePanEditor::AboutCard::resized()
 {
     auto a = getLocalBounds().reduced (20, 16);
-    auto headRow = a.removeFromTop (76);
 
-    // Logo left, heading beside it, both matching the main window title size.
-    logo.setBounds (headRow.removeFromLeft (76).reduced (0, 2));
-    headRow.removeFromLeft (14);
-    title.setBounds (headRow.withSizeKeepingCentre (headRow.getWidth(), 60));
+    // The same block as the header, at the same height, so drill and wordmark
+    // are pixel-identical to the title in the main window.
+    logo.setBounds (a.removeFromTop (76).reduced (0, 1));
+    title.setVisible (false);
 
     a.removeFromTop (12);
 
