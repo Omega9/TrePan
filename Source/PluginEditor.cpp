@@ -454,11 +454,7 @@ TrePanEditor::AboutCard::AboutCard()
     webPrefix.setJustificationType (juce::Justification::topLeft);
     addAndMakeVisible (webPrefix);
 
-    link.setBorderSize ({ 0, 0, 0, 0 });
-    link.setText ("https://omega9.web.app", juce::dontSendNotification);
-    link.setFont (aboutFont());
-    link.setColour (juce::Label::textColourId, tmTheme::tremColour);
-    link.setJustificationType (juce::Justification::topLeft);
+    link.setStyle (aboutFont(), tmTheme::tremColour);
     addAndMakeVisible (link);
 }
 

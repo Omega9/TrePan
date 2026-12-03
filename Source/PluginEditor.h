@@ -115,22 +115,36 @@ private:
 
     // A Label that opens a link on click. It draws text exactly like every
     // other Label, which keeps the Website row on the same baseline grid.
-    class LinkLabel final : public juce::Label
+    // A text that opens a link. It paints itself with the exact same font and
+    // top edge as the surrounding text block, so no Label border or vertical
+    // centring can shift it off the line.
+    class LinkText final : public juce::Component
     {
     public:
-        LinkLabel (const juce::String& text, juce::URL u)
-            : juce::Label ({}, text), url (std::move (u))
+        LinkText (const juce::String& t, juce::URL u) : text (t), url (std::move (u))
         {
-            setInterceptsMouseClicks (true, false);
             setMouseCursor (juce::MouseCursor::PointingHandCursor);
         }
 
-        void mouseEnter (const juce::MouseEvent&) override { setAlpha (0.75f); }
-        void mouseExit  (const juce::MouseEvent&) override { setAlpha (1.0f); }
+        void paint (juce::Graphics& g) override
+        {
+            g.setColour (colour.withMultipliedAlpha (hover ? 0.72f : 1.0f));
+            g.setFont (font);
+            g.drawText (text, getLocalBounds(), juce::Justification::topLeft, false);
+        }
+
+        void mouseEnter (const juce::MouseEvent&) override { hover = true;  repaint(); }
+        void mouseExit  (const juce::MouseEvent&) override { hover = false; repaint(); }
         void mouseUp (const juce::MouseEvent&) override { url.launchInDefaultBrowser(); }
 
+        void setStyle (juce::Font f, juce::Colour c) { font = f; colour = c; repaint(); }
+
     private:
+        juce::String text;
         juce::URL url;
+        juce::Font font { juce::FontOptions (13.5f) };
+        juce::Colour colour = juce::Colours::white;
+        bool hover = false;
     };
 
     // About card: a regular child component drawn above everything else;
@@ -150,7 +164,7 @@ private:
         // so it sits on the grid instead of floating at the bottom of the card.
         static juce::Font aboutFont();
         juce::Label         webPrefix { {}, "Website:" };
-        LinkLabel           link { "https://omega9.web.app", juce::URL ("https://omega9.web.app") };
+        LinkText            link { "https://omega9.web.app", juce::URL ("https://omega9.web.app") };
     };
     AboutCard aboutCard;
 
