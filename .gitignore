@@ -36,6 +36,3 @@ releases/
 *.suo
 .DS_Store
 Thumbs.db
-
-# --- Source artwork kept outside the repository ---
-TrePan.png
