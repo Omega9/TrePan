@@ -112,10 +112,23 @@ private:
     static void paintLogoBlock (juce::Graphics& g, juce::Rectangle<float> b,
                                 juce::Colour c, bool brightGlyph)
     {
-        // Drill flush against the wordmark: no gap between them.
-        const float glyphW = juce::jmin (b.getHeight() - 2.0f, 64.0f);
-        auto glyph = b.withX (b.getX() - 12.0f)
-                      .withSizeKeepingCentre (glyphW, glyphW - 6.0f);
+        // Plain left-to-right flow: glyph, one space, wordmark. Nothing is
+        // overlapped or shifted back, so the two simply sit side by side.
+        const auto font = juce::Font (juce::FontOptions ("DejaVu Serif",
+                                                         juce::jlimit (30.0f, 50.0f,
+                                                                       b.getHeight() * 0.72f),
+                                                         juce::Font::bold));
+
+        const juce::String word ("TrePan");
+        const float glyphW = b.getHeight() * 0.82f;
+        const float space  = juce::GlyphArrangement::getStringWidthInt (font, " ") * 1.2f;
+        const float textW  = (float) juce::GlyphArrangement::getStringWidthInt (font, word);
+
+        // Centre the whole pair horizontally inside the given box.
+        const float totalW = glyphW + space + textW;
+        const float x0 = b.getX() + juce::jmax (0.0f, (b.getWidth() - totalW) * 0.5f);
+
+        auto glyph = juce::Rectangle<float> (x0, b.getCentreY() - glyphW * 0.5f, glyphW, glyphW);
 
         const auto& img = drillImage();
         if (img.isValid())
@@ -125,17 +138,11 @@ private:
                                       brightGlyph ? tmTheme::metalHi() : c.withAlpha (0.88f));
 
         g.setColour (brightGlyph ? tmTheme::metalHi() : c);
-        g.setFont (juce::Font (juce::FontOptions ("DejaVu Serif",
-                                                  juce::jlimit (30.0f, 50.0f, b.getHeight() * 0.72f),
-                                                  juce::Font::bold)));
-        g.drawText ("TrePan", b.withTrimmedLeft (glyphW - 26.0f).translated (-26.0f, 0.0f),
+        g.setFont (font);
+        g.drawText (word,
+                    juce::Rectangle<float> (x0 + glyphW + space,
+                                            b.getY(), textW + 4.0f, b.getHeight()),
                     juce::Justification::centredLeft, false);
-    }
-
-    static float logoTextLeft (juce::Rectangle<float> b)
-    {
-        const float glyphW = juce::jmin (b.getHeight() - 2.0f, 64.0f);
-        return b.getX() + glyphW - 52.0f;
     }
 
     // Title is a button: clicking it shows the About card.
