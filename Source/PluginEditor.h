@@ -101,13 +101,22 @@ private:
     class TitleButton final : public juce::Button
     {
     public:
-        TitleButton() : juce::Button ("about") { setTooltip ("About Omega9 TrePan"); }
+        TitleButton() : juce::Button ("about") { setTooltip ("About TrePan"); }
+
         void paintButton (juce::Graphics& g, bool over, bool) override
         {
-            auto b = getLocalBounds().toFloat();
-            g.setColour (over ? tmTheme::text : tmTheme::text.withAlpha (0.92f));
-            g.setFont (juce::Font (juce::FontOptions (34.0f, juce::Font::bold)));
-            g.drawText ("TrePan", b, juce::Justification::centredLeft, false);
+            auto b = getLocalBounds().toFloat().reduced (0.0f, 2.0f);
+
+            // Engraved trepan on the left, then the lettering.
+            const float glyphW = juce::jmin (b.getHeight() - 2.0f, 34.0f);
+            auto glyph = b.removeFromLeft (glyphW + 8.0f).withSizeKeepingCentre (glyphW, glyphW - 4.0f);
+            tmTheme::drawTrepanGlyph (g, glyph,
+                                      over ? tmTheme::metalHi : tmTheme::text.withAlpha (0.88f));
+
+            g.setColour (over ? tmTheme::metalHi : tmTheme::text);
+            g.setFont (juce::Font (juce::FontOptions ("DejaVu Serif", 30.0f, juce::Font::bold)));
+            g.drawText ("TrePan", b.reduced (2.0f, 0.0f),
+                        juce::Justification::centredLeft, false);
         }
     };
 

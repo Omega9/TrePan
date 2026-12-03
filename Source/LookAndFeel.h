@@ -26,6 +26,74 @@ const juce::Colour metalHi     { 0xffb6afa2 };   // highlight rim on metal
 const juce::Colour metalLo     { 0xff0d0c0b };   // shadow side of metal
 }
 
+
+// -----------------------------------------------------------------------------
+//  Shared drawing helpers: aged enamel plates and the trepan glyph.
+// -----------------------------------------------------------------------------
+namespace tmTheme
+{
+inline void paintPlate (juce::Graphics& g, juce::Rectangle<float> r, float corner = 9.0f)
+{
+    juce::ColourGradient gr (panel.brighter (0.05f), r.getX(), r.getY(),
+                             panel.darker (0.12f), r.getX(), r.getBottom(), false);
+    g.setGradientFill (gr);
+    g.fillRoundedRectangle (r, corner);
+
+    g.setColour (stroke.withAlpha (0.9f));
+    g.drawRoundedRectangle (r.reduced (0.5f), corner, 1.0f);
+
+    // Faint top highlight, as on a worn enamel edge.
+    g.setColour (metalHi.withAlpha (0.06f));
+    g.drawRoundedRectangle (r.reduced (1.5f), corner - 1.0f, 1.0f);
+
+    // Grime settling in the lower corners.
+    g.setColour (juce::Colours::black.withAlpha (0.10f));
+    g.fillEllipse (r.getX() - r.getWidth() * 0.18f, r.getBottom() - r.getHeight() * 0.42f,
+                   r.getWidth() * 0.55f, r.getHeight() * 0.50f);
+    g.setColour (juce::Colours::black.withAlpha (0.07f));
+    g.fillEllipse (r.getRight() - r.getWidth() * 0.42f, r.getBottom() - r.getHeight() * 0.30f,
+                   r.getWidth() * 0.50f, r.getHeight() * 0.38f);
+}
+
+// The trepan: a short cylinder with saw teeth, a stem and a cap, engraved.
+inline void drawTrepanGlyph (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c)
+{
+    const float w = r.getWidth(), h = r.getHeight();
+    const float cx = r.getCentreX();
+    const float bodyW = w * 0.54f, bodyH = h * 0.44f;
+    const float bodyTop = r.getY() + h * 0.30f;
+
+    juce::Path body;
+    body.addRoundedRectangle (cx - bodyW * 0.5f, bodyTop, bodyW, bodyH, 2.0f);
+
+    juce::Path stem;
+    stem.addRoundedRectangle (cx - w * 0.055f, r.getY() + h * 0.12f, w * 0.11f, h * 0.20f, 1.0f);
+    stem.addEllipse (cx - w * 0.11f, r.getY() + h * 0.04f, w * 0.22f, h * 0.09f);
+
+    juce::Path teeth;
+    const int count = 7;
+    const float tw = bodyW / (float) count;
+    for (int i = 0; i < count; ++i)
+    {
+        const float x0 = cx - bodyW * 0.5f + (float) i * tw;
+        teeth.startNewSubPath (x0, bodyTop + bodyH);
+        teeth.lineTo (x0 + tw * 0.5f, bodyTop + bodyH + h * 0.09f);
+        teeth.lineTo (x0 + tw, bodyTop + bodyH);
+        teeth.closeSubPath();
+    }
+
+    g.setColour (c);
+    g.fillPath (body);
+    g.fillPath (stem);
+    g.fillPath (teeth);
+
+    // Engraved bands across the cylinder.
+    g.setColour (c.withAlpha (0.45f));
+    g.drawHorizontalLine ((int) (bodyTop + bodyH * 0.30f), cx - bodyW * 0.5f + 2.0f, cx + bodyW * 0.5f - 2.0f);
+    g.drawHorizontalLine ((int) (bodyTop + bodyH * 0.62f), cx - bodyW * 0.5f + 2.0f, cx + bodyW * 0.5f - 2.0f);
+}
+} // namespace tmTheme
+
 // -----------------------------------------------------------------------------
 //  Custom LookAndFeel: flat knobs, compact labels, dark menus.
 // -----------------------------------------------------------------------------
@@ -70,57 +138,132 @@ public:
         const auto cx = x + w * 0.5f;
         const auto cy = y + h * 0.5f;
         const auto r  = juce::jmin (w, h) * 0.5f - 2.0f;
-        const auto arcThickness = juce::jmax (2.0f, r * 0.16f);
         const auto accent = slider.findColour (juce::Slider::rotarySliderFillColourId);
+        const auto outline = slider.findColour (juce::Slider::rotarySliderOutlineColourId);
         const auto angle = startAngle + pos * (endAngle - startAngle);
 
+        const float arcW  = juce::jmax (2.0f, r * 0.13f);
+        const float arcR  = r - arcW * 0.5f;
+
+        // --- Track: recessed groove.
         juce::Path bg;
-        bg.addCentredArc (cx, cy, r - arcThickness * 0.5f, r - arcThickness * 0.5f, 0.0f,
-                          startAngle, endAngle, true);
-        g.setColour (slider.findColour (juce::Slider::rotarySliderOutlineColourId));
-        g.strokePath (bg, juce::PathStrokeType (arcThickness, juce::PathStrokeType::curved,
+        bg.addCentredArc (cx, cy, arcR, arcR, 0.0f, startAngle, endAngle, true);
+        g.setColour (tmTheme::metalLo.withAlpha (0.85f));
+        g.strokePath (bg, juce::PathStrokeType (arcW, juce::PathStrokeType::curved,
                                                 juce::PathStrokeType::rounded));
 
+        // --- Filled arc: worn metal, light along its top edge only.
         juce::Path fg;
-        fg.addCentredArc (cx, cy, r - arcThickness * 0.5f, r - arcThickness * 0.5f, 0.0f,
-                          startAngle, angle, true);
-        g.setColour (accent);
-        g.strokePath (fg, juce::PathStrokeType (arcThickness, juce::PathStrokeType::curved,
+        fg.addCentredArc (cx, cy, arcR, arcR, 0.0f, startAngle, angle, true);
+        g.setColour (accent.withMultipliedAlpha (0.95f));
+        g.strokePath (fg, juce::PathStrokeType (arcW, juce::PathStrokeType::curved,
+                                                juce::PathStrokeType::rounded));
+        g.setColour (tmTheme::metalHi.withAlpha (0.30f));
+        g.strokePath (fg, juce::PathStrokeType (arcW * 0.35f, juce::PathStrokeType::curved,
                                                 juce::PathStrokeType::rounded));
 
-        // Pointer
-        juce::Path pointer;
-        const float px = cx + std::sin (angle) * (r - arcThickness * 1.6f);
-        const float py = cy - std::cos (angle) * (r - arcThickness * 1.6f);
+        // --- Body: recessed pewter disc with a highlight rim and a dark well.
+        const float bodyR = arcR - arcW * 1.35f;
+        if (bodyR > 3.0f)
+        {
+            const auto body = juce::Rectangle<float> (cx - bodyR, cy - bodyR,
+                                                      bodyR * 2.0f, bodyR * 2.0f);
+
+            juce::ColourGradient metal (tmTheme::metalHi.withAlpha (0.16f),
+                                        body.getX(), body.getY(),
+                                        tmTheme::metalLo.withAlpha (0.55f),
+                                        body.getRight(), body.getBottom(), false);
+            g.setGradientFill (metal);
+            g.fillEllipse (body);
+
+            g.setColour (tmTheme::stroke.brighter (0.12f));
+            g.drawEllipse (body.reduced (0.5f), 1.0f);
+
+            // Inner well, so the cap reads as turned metal, not a flat circle.
+            const auto well = body.reduced (bodyR * 0.30f);
+            g.setColour (tmTheme::metalLo.withAlpha (0.35f));
+            g.fillEllipse (well);
+
+            // Specular arc on the upper-left edge.
+            juce::Path spec;
+            spec.addCentredArc (cx, cy, bodyR - 0.8f, bodyR - 0.8f, 0.0f,
+                                juce::MathConstants<float>::pi * 1.05f,
+                                juce::MathConstants<float>::pi * 1.55f, true);
+            g.setColour (tmTheme::metalHi.withAlpha (0.42f));
+            g.strokePath (spec, juce::PathStrokeType (1.4f, juce::PathStrokeType::curved,
+                                                      juce::PathStrokeType::rounded));
+        }
+
+        // --- Pointer: a short engraved notch, not a dot.
+        const float pOut = bodyR * 0.96f;
+        const float pIn  = bodyR * 0.42f;
+        const float px0 = cx + std::sin (angle) * pIn;
+        const float py0 = cy - std::cos (angle) * pIn;
+        const float px1 = cx + std::sin (angle) * pOut;
+        const float py1 = cy - std::cos (angle) * pOut;
+
+        g.setColour (tmTheme::metalLo.withAlpha (0.45f));
+        g.drawLine (px0 + 1.0f, py0 + 1.0f, px1 + 1.0f, py1 + 1.0f, 2.4f);
         g.setColour (tmTheme::text);
-        g.fillEllipse (px - 2.0f, py - 2.0f, 4.0f, 4.0f);
+        g.drawLine (px0, py0, px1, py1, 2.0f);
     }
 
     // The toggle draws ONLY the switch. No text from Button —
     // labels are separate components nearby. This guarantees no stray
     // character can appear in place of the name.
     void drawToggleButton (juce::Graphics& g, juce::ToggleButton& b,
-                           bool /*hover*/, bool /*down*/) override
+                           bool hover, bool /*down*/) override
     {
-        auto area = b.getLocalBounds().toFloat();
-        const auto h = area.getHeight();
-        const auto offset = 2.5f;
+        auto area = b.getLocalBounds().toFloat().reduced (0.5f);
+        const float h = area.getHeight();
+        const float r = h * 0.5f;
 
-        g.setColour (tmTheme::stroke);
-        g.fillRoundedRectangle (area, h * 0.5f);
+        // Recessed slot.
+        g.setColour (tmTheme::metalLo.withAlpha (0.75f));
+        g.fillRoundedRectangle (area, r);
+        g.setColour (tmTheme::stroke.brighter (hover ? 0.30f : 0.10f));
+        g.drawRoundedRectangle (area, r, 1.0f);
 
-        if (b.getToggleState())
+        // Rocker: a turned metal knob that slides across the slot.
+        const float knobR = r - 2.0f;
+        const bool on = b.getToggleState();
+        const float knobX = on ? area.getRight() - r : area.getX() + r;
+        const juce::Rectangle<float> knob (knobX - knobR, area.getCentreY() - knobR,
+                                           knobR * 2.0f, knobR * 2.0f);
+
+        juce::ColourGradient kg (tmTheme::metalHi.withAlpha (0.55f), knob.getX(), knob.getY(),
+                                 tmTheme::metalLo.withAlpha (0.85f), knob.getRight(), knob.getBottom(),
+                                 false);
+        g.setGradientFill (kg);
+        g.fillEllipse (knob);
+        g.setColour (on ? b.findColour (juce::ToggleButton::tickColourId)
+                        : tmTheme::textDim.withAlpha (0.5f));
+        g.drawEllipse (knob.reduced (0.5f), 1.0f);
+
+        // Dim indicator dot on the lit side.
+        if (on)
         {
-            g.setColour (b.findColour (juce::ToggleButton::tickColourId));
-            g.fillRoundedRectangle (area, h * 0.5f);
-            g.setColour (tmTheme::bg);
-            g.fillEllipse (area.getRight() - h + offset, offset, h - 2 * offset, h - 2 * offset);
+            g.setColour (tmTheme::tremColour.withAlpha (0.65f));
+            g.fillEllipse (area.getRight() - 4.0f, area.getCentreY() - 1.5f, 3.0f, 3.0f);
         }
-        else
-        {
-            g.setColour (tmTheme::textDim);
-            g.fillEllipse (offset, offset, h - 2 * offset, h - 2 * offset);
-        }
+    }
+
+    void drawComboBox (juce::Graphics& g, int width, int height, bool /*down*/,
+                       int /*buttonX*/, int /*buttonY*/, int /*buttonW*/, int /*buttonH*/,
+                       juce::ComboBox& box) override
+    {
+        auto r = juce::Rectangle<float> (0.0f, 0.0f, (float) width, (float) height).reduced (0.5f);
+        g.setColour (tmTheme::metalLo.withAlpha (0.55f));
+        g.fillRoundedRectangle (r, 3.0f);
+        g.setColour (tmTheme::stroke.brighter (box.hasKeyboardFocus (false) ? 0.35f : 0.10f));
+        g.drawRoundedRectangle (r, 3.0f, 1.0f);
+
+        // Small metal triangle.
+        juce::Path tri;
+        const float tx = (float) width - 11.0f, ty = (float) height * 0.5f;
+        tri.addTriangle (tx, ty - 2.0f, tx + 6.0f, ty - 2.0f, tx + 3.0f, ty + 2.0f);
+        g.setColour (tmTheme::textDim);
+        g.fillPath (tri);
     }
 
     juce::Font getComboBoxFont (juce::ComboBox&) override
