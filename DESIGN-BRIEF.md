@@ -21,10 +21,24 @@ just been left unattended for a very long time.
 **Mood keywords.** Antiseptic turned sepia. Cold steel with warm decay. Focused,
 not noisy. Restrained wear — patina, not ruin.
 
-**What to avoid.** No blood, no gore, no skeletons, no crosses or medical
+**Material vocabulary.** The instrument is a skull drill, so its residue is
+part of the motif. Dried blood, dried brain and cerebrospinal fluid, mucus
+residue, bone dust, bone shavings, bone shards and fragmentary bone edges are
+all appropriate **as surface detail**: a stain on an enamel plate, dust in a
+seam, a faint smudge near a knob, a chipped bone-coloured insert, a shaving
+curled at a panel corner. They are texture, not subject matter.
+
+**What to avoid.** No gore as a focal point, no open wounds, no skulls as
+graphic elements, no red splashes across the layout. No crosses or medical
 symbols like the rod of Asclepius. No cartoonish "sci-fi lab". No neon, no
 glass-frosted cards, no gradient mesh. Nothing that would make the plugin
-unusable in a serious session: the interface stays calm and legible.
+unusable in a serious session: the interface stays calm and legible even with
+biological residue present.
+
+**Generator policy.** Biological detail is permitted but optional. If the policy
+of the image model forbids blood, brain tissue or mucus, generate the same
+compositions without it — patina, bone dust and shavings carry the concept on
+their own. Each texture prompt in section 6 therefore has a "clean variant"
 
 ---
 
@@ -69,6 +83,8 @@ below are the ones the code will use.
 | `dopColor` | `#a4705a` | Doppler accent — dried blood on tissue paper |
 | `warn` | `#c8553d` | Warnings, clipping |
 | `grime` | `#141109` at 4–8 % alpha | Patina overlays, edge dirt |
+| `residue` | `#5c3b2e` at 6–12 % alpha | Dried biological stains on panels |
+| `bone` | `#cdbf9c` | Bone dust, shavings, chipped inserts |
 
 Accents are deliberately desaturated. The whole interface should look like
 something printed on yellowed paper, not lit by LEDs.
@@ -113,7 +129,8 @@ Key element sizes:
 
 **Panel.** Aged enamel plate: base `panel`, subtle vertical gradient, lighter
 top edge, a one-pixel `stroke` border, and a faint grime wash near the bottom
-corners. No gloss, no reflections.
+corners. Optional: a single dried stain in `residue` off-centre and a thin
+drift of bone dust along the lower seam. No gloss, no reflections.
 
 **Knob.** Three parts, each drawn separately:
 
@@ -194,13 +211,28 @@ the generator allows it.
 > dice button 36 px. Same palette and lighting throughout, material is worn
 > chrome and aged enamel, consistent stroke weight, no text labels.
 
-### 6.5 Texture assets
+### 6.5 Residue and bone overlays (optional)
+
+> Sheet of subtle seamless overlay textures for the aged-medical plugin: dried
+> blood stains and smear edges, dried brain and mucus film, fine bone dust,
+> bone shavings and small bone shards with fractured edges. Very low contrast,
+> desaturated brown and ochre, made to sit at 6 to 12 percent opacity over dark
+> enamel. No gore as a focal point, no splashes across the frame, texture study
+> only, neutral background.
+
+> Clean variant of the same sheet if biological matter is not permitted:
+> patina, dust, bone dust and fractured edges only.
+
+### 6.6 Texture assets
 
 > Seamless tileable textures, four separate sheets, neutral and subtle: aged
 > enamel with fine crazing cracks in ivory, patina on chromium plating,
 > fine dust and paper fibre on off-white paper, and faint dried-out ink
 > smudges. All desaturated, low contrast, no objects, suitable for overlaid
 > grime layers at 4 to 10 percent opacity.
+
+> Clean variant of the sheet above if biological residue is not permissible:
+> the same four textures without stains.
 
 ---
 
