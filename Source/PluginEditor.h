@@ -119,14 +119,16 @@ private:
                                                                        b.getHeight() * 0.72f),
                                                          juce::Font::bold));
 
+        // Measured against the reference: the drill is roughly one text cap
+        // height wide, and the gap to the wordmark is about a third of it.
         const juce::String word ("TrePan");
-        const float glyphW = b.getHeight() * 0.82f;
-        const float space  = juce::GlyphArrangement::getStringWidthInt (font, " ") * 1.2f;
+        const float glyphW = juce::jlimit (30.0f, 62.0f, b.getHeight() * 0.95f);
+        const float space  = glyphW * 0.22f;
         const float textW  = (float) juce::GlyphArrangement::getStringWidthInt (font, word);
 
-        // Centre the whole pair horizontally inside the given box.
+        // Left-aligned like the reference, not centred in the whole button.
         const float totalW = glyphW + space + textW;
-        const float x0 = b.getX() + juce::jmax (0.0f, (b.getWidth() - totalW) * 0.5f);
+        const float x0 = b.getX() + 2.0f;
 
         auto glyph = juce::Rectangle<float> (x0, b.getCentreY() - glyphW * 0.5f, glyphW, glyphW);
 
