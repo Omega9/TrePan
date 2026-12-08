@@ -30,6 +30,73 @@ else()
   FetchContent_MakeAvailable(JUCE)
 endif()
 
+# --- SurgeUI -----------------------------------------------------------------
+# Shared UI library, taken as a sibling checkout so edits in it are picked up
+# on the next build. Override with -DSURGEUI_DIR=/path/to/SurgeUI.
+if (NOT DEFINED SURGEUI_DIR)
+  set(SURGEUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../SurgeUI")
+endif()
+
+if (NOT EXISTS "${SURGEUI_DIR}/CMakeLists.txt")
+  message(FATAL_ERROR
+    "SurgeUI not found at '${SURGEUI_DIR}'.\n"
+    "Pass -DSURGEUI_DIR=<path to SurgeUI> or place it next to this project.")
+endif()
+
+message(STATUS "Using SurgeUI at ${SURGEUI_DIR}")
+
+# SurgeUI has its own CMakeLists that also adds JUCE and a demo app, which
+# cannot be nested into this project (duplicate juceaide target). Link its
+# sources directly instead, reusing the JUCE already configured here.
+set(SURGEUI_SOURCES
+  ${SURGEUI_DIR}/src/ValueFormat.cpp
+  ${SURGEUI_DIR}/src/Theme.cpp
+  ${SURGEUI_DIR}/src/ParameterBinder.cpp
+  ${SURGEUI_DIR}/src/Layout.cpp
+  ${SURGEUI_DIR}/src/StateStore.cpp
+  ${SURGEUI_DIR}/src/AnimatedKnob.cpp
+  ${SURGEUI_DIR}/src/SurgeLookAndFeel.cpp
+  ${SURGEUI_DIR}/src/PianoKeyboard.cpp
+  ${SURGEUI_DIR}/src/EqCurve.cpp
+  ${SURGEUI_DIR}/src/ModulePanel.cpp
+  ${SURGEUI_DIR}/src/Defaults.cpp
+  ${SURGEUI_DIR}/src/CardOverlay.cpp
+  ${SURGEUI_DIR}/src/DiceButton.cpp
+  ${SURGEUI_DIR}/src/ABCompare.cpp
+  ${SURGEUI_DIR}/src/SettingsButton.cpp
+  ${SURGEUI_DIR}/src/LayoutDefaults.cpp
+  ${SURGEUI_DIR}/src/LayoutStore.cpp
+  ${SURGEUI_DIR}/src/LayoutModel.cpp)
+
+add_library(SurgeUI STATIC ${SURGEUI_SOURCES})
+
+target_include_directories(SurgeUI PUBLIC ${SURGEUI_DIR}/include)
+
+# JUCE by header path only. Linking the juce module targets would add their
+# compilation units to this static library - including juce_gui_extra, which
+# needs GTK headers the plugin itself never compiles. The plugin target already
+# provides every module symbol, so headers plus the module defines are enough.
+target_include_directories(SurgeUI PUBLIC
+  ${JUCE_DIR}/modules
+  ${JUCE_DIR}/modules/juce_core
+  ${JUCE_DIR}/modules/juce_graphics
+  ${JUCE_DIR}/modules/juce_events
+  ${JUCE_DIR}/modules/juce_data_structures
+  ${JUCE_DIR}/modules/juce_gui_basics
+  ${JUCE_DIR}/modules/juce_audio_basics
+  ${JUCE_DIR}/modules/juce_audio_processors)
+target_compile_definitions(SurgeUI PRIVATE
+  JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1
+  JUCE_MODULE_AVAILABLE_juce_core=1
+  JUCE_MODULE_AVAILABLE_juce_events=1
+  JUCE_MODULE_AVAILABLE_juce_graphics=1
+  JUCE_MODULE_AVAILABLE_juce_data_structures=1
+  JUCE_MODULE_AVAILABLE_juce_gui_basics=1
+  JUCE_MODULE_AVAILABLE_juce_audio_basics=1
+  JUCE_MODULE_AVAILABLE_juce_audio_processors=1
+  JUCE_WEB_BROWSER=0
+  JUCE_USE_CURL=0)
+
 # --- Plugin -----------------------------------------------------------------
 juce_add_plugin(TrePan
   COMPANY_NAME "Omega9"
@@ -70,6 +137,7 @@ target_compile_definitions(TrePan PRIVATE
 
 target_link_libraries(TrePan PRIVATE
   TrePanBinaryData
+  SurgeUI
   juce::juce_audio_utils
   juce::juce_dsp
   PUBLIC
