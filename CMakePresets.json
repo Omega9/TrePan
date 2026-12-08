@@ -3,35 +3,44 @@
   "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
   "configurePresets": [
     {
-      "name": "default",
-      "displayName": "Release (VST3 + Standalone)",
+      "name": "juce-shared",
+      "hidden": true,
+      "description": "Общий чек-аут JUCE: /home/omega9/src/JUCE, без FetchContent",
+      "cacheVariables": {
+        "JUCE_DIR": "/home/omega9/src/JUCE",
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release, общий JUCE (Ninja)",
+      "inherits": "juce-shared",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      },
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     },
     {
-      "name": "vs2022",
-      "displayName": "Visual Studio 2022 (Windows)",
-      "generator": "Visual Studio 17 2022",
-      "binaryDir": "${sourceDir}/build",
-      "architecture": { "value": "x64", "strategy": "set" },
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+      "name": "debug",
+      "displayName": "Debug, общий JUCE (Ninja)",
+      "inherits": "juce-shared",
+      "generator": "Ninja",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" },
+      "binaryDir": "${sourceDir}/build-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     },
     {
-      "name": "xcode",
-      "displayName": "Xcode (macOS)",
-      "generator": "Xcode",
+      "name": "fetch",
+      "displayName": "Release, JUCE через FetchContent (как раньше)",
+      "inherits": "juce-shared",
+      "generator": "Ninja",
+      "cacheVariables": { "JUCE_DIR": "" },
       "binaryDir": "${sourceDir}/build",
-      "cacheVariables": { "CMAKE_OSX_ARCHITECTURES": "arm64;x86_64" },
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" }
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     }
   ],
   "buildPresets": [
-    { "name": "default", "configurePreset": "default" },
-    { "name": "vs2022",  "configurePreset": "vs2022", "configuration": "Release" },
-    { "name": "xcode",   "configurePreset": "xcode",  "configuration": "Release" }
+    { "name": "release", "configurePreset": "release" },
+    { "name": "debug",   "configurePreset": "debug" },
+    { "name": "fetch",   "configurePreset": "fetch" }
   ]
 }
