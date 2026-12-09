@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "LookAndFeel.h"
+#include <SurgeUI/LFOView.h>
 #include <BinaryData.h>
 
 // =============================================================================
@@ -47,27 +48,6 @@ private:
 
     // LFO view for one module:
     // waveform (Random as steps) and the current phase.
-    class LFOView final : public juce::Component
-    {
-    public:
-        explicit LFOView (TrePanProcessor& p) : proc (p) {}
-        void paint (juce::Graphics&) override;
-
-        struct Live
-        {
-            int   wave  = 0;
-            float phase = 0.0f;
-            bool  on    = true;
-            juce::Colour colour;
-            juce::String title;
-        };
-        void setLive (const Live& l) { live = l; repaint (); }
-
-    private:
-        TrePanProcessor& proc;
-        Live live;
-    };
-
     class MeterView final : public juce::Component
     {
     public:
@@ -299,7 +279,7 @@ private:
         juce::Label  nameLabel;   // module name inside the section
         juce::Label  onLabel;     // label next to the enable switch
 
-        std::unique_ptr<LFOView> view;   // per-module LFO view
+        std::unique_ptr<surge::LFOView> view;   // per-module LFO view
     };
 
     std::array<Section, tmod::NumModules> sections;

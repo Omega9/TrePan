@@ -66,9 +66,14 @@ set(SURGEUI_SOURCES
   ${SURGEUI_DIR}/src/SettingsButton.cpp
   ${SURGEUI_DIR}/src/LayoutDefaults.cpp
   ${SURGEUI_DIR}/src/LayoutStore.cpp
-  ${SURGEUI_DIR}/src/LayoutModel.cpp)
+  ${SURGEUI_DIR}/src/LayoutModel.cpp
+  ${SURGEUI_DIR}/src/LFOView.cpp)
 
 add_library(SurgeUI STATIC ${SURGEUI_SOURCES})
+
+# The plugin target links SurgeUI into a shared VST3, so its objects
+# must be position-independent.
+set_target_properties(SurgeUI PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_include_directories(SurgeUI PUBLIC ${SURGEUI_DIR}/include)
 

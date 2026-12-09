@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include <SurgeUI/LFOView.h>
 #include <map>
 
 using namespace tmod;
@@ -35,20 +36,6 @@ inline float pathLevel (float p, float law)
         return juce::jlimit (0.25f, 1.0f, juce::jmax (1.0f - 0.75f * k, 1.0f - k + k * lift));
     }
     return 1.0f;
-}
-
-// Waveform value for drawing (Random is drawn as S&H steps).
-inline float shapeValue (int wave, float t)
-{
-    switch (wave)
-    {
-        case tmod::Sine:     return std::sin (juce::MathConstants<float>::twoPi * t);
-        case tmod::Triangle: return 1.0f - 4.0f * std::abs (t - 0.5f);
-        case tmod::Square:   return t < 0.5f ? 1.0f : -1.0f;
-        case tmod::SawUp:    return 2.0f * t - 1.0f;
-        case tmod::SawDown:  return 1.0f - 2.0f * t;
-        default:             return 0.0f;
-    }
 }
 }
 
@@ -187,60 +174,6 @@ void TrePanEditor::StageView::paint (juce::Graphics& g)
     g.drawText (juce::String::formatted ("Pan Law %+.0f%%", law * 100.0f),
                 full.reduced (8.0f).toNearestInt().removeFromTop (14),
                 juce::Justification::topRight, false);
-}
-
-// -----------------------------------------------------------------------------
-//  LFOView - per-module waveform and phase view.
-// -----------------------------------------------------------------------------
-void TrePanEditor::LFOView::paint (juce::Graphics& g)
-{
-    auto r = getLocalBounds().toFloat().reduced (1.0f);
-    g.setColour (tmTheme::bg().brighter (0.04f));
-    g.fillRoundedRectangle (r, 5.0f);
-    g.setColour (tmTheme::stroke().withAlpha (0.75f));
-    g.drawRoundedRectangle (r, 5.0f, 1.0f);
-
-    auto inner = r.reduced (8.0f, 6.0f);
-    const float midY = inner.getCentreY();
-
-    g.setColour (tmTheme::stroke().withAlpha (0.40f));
-    g.drawHorizontalLine ((int) midY, inner.getX(), inner.getRight());
-    for (int i = 1; i < 4; ++i)
-        g.drawVerticalLine ((int) (inner.getX() + inner.getWidth() * (float) i / 4.0f),
-                            inner.getY(), inner.getBottom());
-
-    juce::Path p;
-    const int steps = juce::jmax (2, (int) inner.getWidth());
-    for (int k = 0; k < steps; ++k)
-    {
-        const float t = (float) k / (float) (steps - 1);
-        float v;
-        if (live.wave == tmod::Random)
-        {
-            // Random: S&H steps, 8 values per cycle.
-            const int    seg = (int) std::floor (t * 8.0f);
-            const float  h   = std::sin ((float) seg * 2.399f) * 0.9f;
-            v = h;
-        }
-        else v = shapeValue (live.wave, t);
-
-        const float x = inner.getX() + t * inner.getWidth();
-        const float y = midY - v * inner.getHeight() * 0.44f;
-        if (k == 0) p.startNewSubPath (x, y); else p.lineTo (x, y);
-    }
-
-    const juce::Colour c = live.colour.isTransparent() ? tmTheme::text() : live.colour;
-    g.setColour (c.withAlpha (live.on ? 0.95f : 0.28f));
-    g.strokePath (p, juce::PathStrokeType (1.5f));
-
-    float ph = live.phase - std::floor (live.phase);
-    g.setColour (tmTheme::text().withAlpha (live.on ? 0.80f : 0.25f));
-    g.drawVerticalLine ((int) (inner.getX() + ph * inner.getWidth()), inner.getY(), inner.getBottom());
-
-    g.setFont (uiFont (9.5f));
-    g.setColour (tmTheme::textDim());
-    g.drawText (juce::String::formatted ("%3.0f%%", ph * 100.0f),
-                inner.toNearestInt(), juce::Justification::topRight, false);
 }
 
 // -----------------------------------------------------------------------------
@@ -797,8 +730,8 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
         refreshRateLabel (m);
 
         // Per-module LFO view, separate from the shared stage.
-        s.view = std::make_unique<LFOView> (processor);
-        LFOView::Live lv;
+        s.view = std::make_unique<surge::LFOView>();
+        surge::LFOView::Live lv;
         lv.wave   = s.waveform.getSelectedItemIndex();
         lv.colour = s.accent;
         lv.on     = s.on.getToggleState();
@@ -1097,7 +1030,7 @@ void TrePanEditor::timerCallback()
         if (s.view == nullptr)
             continue;
 
-        LFOView::Live lv;
+        surge::LFOView::Live lv;
         lv.wave   = s.waveform.getSelectedItemIndex();
         lv.phase  = processor.viewPhase[m].load();
         lv.on     = s.on.getToggleState();
