@@ -3,6 +3,8 @@
 #include "PluginProcessor.h"
 #include "LookAndFeel.h"
 #include <SurgeUI/LFOView.h>
+#include <SurgeUI/AboutCard.h>
+#include <SurgeUI/DiceButton.h>
 #include <BinaryData.h>
 
 // =============================================================================
@@ -72,6 +74,11 @@ private:
     void commitRate (int module);   // Rate knob -> Hz or division
     void toggleAbout();
     void refreshColours();
+
+    // Right click on the About card switches the palette; the card
+    // itself closes on any click, so that one close is suppressed.
+    void mouseDown (const juce::MouseEvent&) override;
+    bool suppressCloseOnce = false;
     void rollRandom();
 
     void timerCallback() override;
@@ -147,109 +154,14 @@ private:
 
     TitleButton titleButton;
 
-    // A Label that opens a link on click. It draws text exactly like every
-    // other Label, which keeps the Website row on the same baseline grid.
-    // A text that opens a link. It paints itself with the exact same font and
-    // top edge as the surrounding text block, so no Label border or vertical
-    // centring can shift it off the line.
-    class LinkText final : public juce::Component
-    {
-    public:
-        LinkText (const juce::String& t, juce::URL u) : text (t), url (std::move (u))
-        {
-            setMouseCursor (juce::MouseCursor::PointingHandCursor);
-        }
+    // About card: the shared library card. TrePan supplies only its identity;
+    // the frame, logo, version and framework come from the library, so the
+    // three plugins cannot drift apart again.
+    surge::AboutCard aboutCard;
 
-        void paint (juce::Graphics& g) override
-        {
-            g.setColour (colour.withMultipliedAlpha (hover ? 0.72f : 1.0f));
-            g.setFont (font);
-            g.drawText (text, getLocalBounds(), juce::Justification::topLeft, false);
-        }
-
-        void mouseEnter (const juce::MouseEvent&) override { hover = true;  repaint(); }
-        void mouseExit  (const juce::MouseEvent&) override { hover = false; repaint(); }
-        void mouseUp (const juce::MouseEvent&) override { url.launchInDefaultBrowser(); }
-
-        void setStyle (juce::Font f, juce::Colour c) { font = f; colour = c; repaint(); }
-
-    private:
-        juce::String text;
-        juce::URL url;
-        juce::Font font { juce::FontOptions (13.5f) };
-        juce::Colour colour = juce::Colours::white;
-        bool hover = false;
-    };
-
-    // About card: a regular child component drawn above everything else;
-    // closed by clicking the title or the empty area of the card.
-    class AboutCard final : public juce::Component
-    {
-    public:
-        AboutCard();
-        void paint (juce::Graphics&) override;
-        void resized() override;
-        void mouseDown (const juce::MouseEvent& e) override
-        {
-            if (e.mods.isPopupMenu()) { if (onSchemeToggle) onSchemeToggle(); }
-            else                      { if (onClose) onClose(); }
-        }
-        std::function<void()> onClose;
-        std::function<void()> onSchemeToggle;
-
-        // Re-reads palette-dependent colours after a scheme switch.
-        void applyScheme()
-        {
-            title.setColour (juce::Label::textColourId, tmTheme::text());
-            infoLines.setColour (juce::Label::textColourId, tmTheme::text());
-            webPrefix.setColour (juce::Label::textColourId, tmTheme::text());
-            link.setColour (juce::Label::textColourId, tmTheme::tremColour());
-            logo.repaint();
-            repaint();
-        }
-    private:
-        // Same drill and wordmark as the header, drawn by the shared routine.
-        class DrillLogo final : public juce::Component
-        {
-        public:
-            void paint (juce::Graphics& g) override
-            {
-                paintLogoBlock (g, getLocalBounds().toFloat(), tmTheme::text(), false);
-            }
-        };
-        DrillLogo           logo;
-        juce::Label         title { {}, "TrePan" };
-        juce::Label         infoLines;    // Version, Author, Framework, Vibes
-        // Website row: the link shares the exact line of a normal text label,
-        // so it sits on the grid instead of floating at the bottom of the card.
-        static juce::Font aboutFont();
-        juce::Label         webPrefix { {}, "Website:" };
-        LinkText            link { "https://omega9.web.app", juce::URL ("https://omega9.web.app") };
-    };
-    AboutCard aboutCard;
-
-    // Dice button: randomises parameters to usable values.
-    class DiceButton final : public juce::Button
-    {
-    public:
-        DiceButton() : juce::Button ("dice") { setTooltip ("Randomise settings"); }
-
-        // Shows a real die face; the value changes on every press together with
-        // the parameters, so the button reports what was rolled.
-        void roll()
-        {
-            face = 1 + juce::Random::getSystemRandom().nextInt (6);
-            repaint();
-        }
-
-        int getFace() const noexcept { return face; }
-
-        void paintButton (juce::Graphics& g, bool over, bool) override;
-
-    private:
-        int face = 6;
-    };
-    DiceButton diceButton;
+    // Dice button: the shared library control. The gesture (left click rolls,
+    // right click undoes) belongs to the library; the editor applies it.
+    surge::DiceButton diceButton;
     juce::TextButton   resetPhaseButton { "Reset Phase" };
     juce::ComboBox     retrigBox;
     juce::ComboBox     edgeBox;

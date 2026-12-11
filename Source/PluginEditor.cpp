@@ -359,152 +359,27 @@ void TrePanEditor::makeLabel (juce::Label& l, const juce::String& text)
     addAndMakeVisible (l);
 }
 
-// -----------------------------------------------------------------------------
-//  About: in-window card
-// -----------------------------------------------------------------------------
-// The size used by every row of the About card. A single owner keeps the line
-// pitch identical for the text block and for the clickable Website row.
-juce::Font TrePanEditor::AboutCard::aboutFont()
-{
-    return juce::Font (juce::FontOptions (13.5f));
-}
-
-TrePanEditor::AboutCard::AboutCard()
-{
-    logo.setInterceptsMouseClicks (false, false);
-    addAndMakeVisible (logo);
-
-    title.setColour (juce::Label::textColourId, tmTheme::text());
-    title.setFont (juce::Font (juce::FontOptions ("DejaVu Serif", 46.0f, juce::Font::bold)));
-    addChildComponent (title);   // hidden: the logo block draws the wordmark
-
-    // Update this block with every release. The version comes from CMake's
-    // project() version, so it can never drift from the build.
-    // One Label owns all five rows, so they share font metrics and line pitch.
-    // The Website line is left blank here and filled by a clickable child Label
-    // laid out on exactly that row by resized().
-    const juce::String info =
-        juce::String ("Version: ") + JucePlugin_VersionString + "\n"
-        "Author: Eoin Gairleog aka Omega9"
-        "\n\n"
-        "Framework: JUCE " + juce::String (JUCE_MAJOR_VERSION) + "."
-                                   + juce::String (JUCE_MINOR_VERSION) + "."
-                                   + juce::String (JUCE_BUILDNUMBER) + " (C++17)\n"
-        "Vibes: GigaChat Reason";
-
-    // Text labels must not swallow clicks, or closing the card needs a second press.
-    for (auto* l : { &title, &infoLines, &webPrefix })
-        l->setInterceptsMouseClicks (false, false);
-
-    infoLines.setBorderSize ({ 0, 0, 0, 0 });
-    infoLines.setText (info, juce::dontSendNotification);
-    infoLines.setFont (aboutFont());
-    infoLines.setColour (juce::Label::textColourId, tmTheme::text());
-    infoLines.setJustificationType (juce::Justification::topLeft);
-    addAndMakeVisible (infoLines);
-
-    // Only the prefix is drawn as text; the link itself covers the rest of the
-    // row, starting right after the prefix.
-    webPrefix.setBorderSize ({ 0, 0, 0, 0 });
-    webPrefix.setText ("Website:", juce::dontSendNotification);
-    webPrefix.setFont (aboutFont());
-    webPrefix.setColour (juce::Label::textColourId, tmTheme::text());
-    webPrefix.setJustificationType (juce::Justification::topLeft);
-    addAndMakeVisible (webPrefix);
-
-    link.setStyle (aboutFont(), tmTheme::tremColour());
-    addAndMakeVisible (link);
-}
-
-void TrePanEditor::AboutCard::paint (juce::Graphics& g)
-{
-    auto b = getLocalBounds().toFloat().reduced (0.5f);
-    g.setColour (tmTheme::panelHi().withAlpha (0.985f));
-    g.fillRoundedRectangle (b, 10.0f);
-    g.setColour (tmTheme::stroke().brighter (0.25f));
-    g.drawRoundedRectangle (b, 10.0f, 1.0f);
-}
-
-void TrePanEditor::AboutCard::resized()
-{
-    auto a = getLocalBounds().reduced (20, 16);
-
-    // The same block as the header, at the same height, so drill and wordmark
-    // are pixel-identical to the title in the main window.
-    logo.setBounds (a.removeFromTop (76).reduced (0, 1));
-    title.setVisible (false);
-
-    a.removeFromTop (12);
-
-    // All rows live inside one Label; the Website row is index 2 (0-based).
-    const juce::Font f = aboutFont();
-    const int lineH = juce::roundToInt (f.getHeight() + 0.5f);
-    const int top   = a.getY();
-
-    infoLines.setBounds (a);
-
-    // The website row is the third line of the block: Version, Author, Website.
-    const int webY = top + lineH * 2;
-    const int prefixW = juce::GlyphArrangement::getStringWidthInt (f, "Website:") + 6;
-
-    // Every About label has a zero border, so identical top coordinates give
-    // identical text positions — no baseline compensation needed.
-    webPrefix.setBounds (a.getX(), webY, prefixW, lineH);
-    link.setBounds (a.getX() + prefixW + 2, webY,
-                    juce::jmax (10, a.getWidth() - prefixW - 2), lineH);
-}
-
-void TrePanEditor::DiceButton::paintButton (juce::Graphics& g, bool over, bool down)
-{
-    // A real die: rounded square face in worn metal, dots per value.
-    auto b = getLocalBounds().toFloat().reduced (3.0f);
-    const float side = juce::jmin (b.getWidth(), b.getHeight());
-    b = b.withSizeKeepingCentre (side, side);
-    const float corner = side * 0.22f;
-
-    juce::ColourGradient kg (tmTheme::metalHi().withAlpha (over ? 0.40f : 0.28f),
-                             b.getX(), b.getY(),
-                             tmTheme::metalLo().withAlpha (down ? 0.85f : 0.72f),
-                             b.getRight(), b.getBottom(), false);
-    g.setGradientFill (kg);
-    g.fillRoundedRectangle (b, corner);
-    g.setColour (tmTheme::stroke().brighter (over ? 0.42f : 0.18f));
-    g.drawRoundedRectangle (b.reduced (0.5f), corner, 1.2f);
-
-    // Pips in a 3x3 grid, inset from the face edge.
-    const float inset = side * 0.26f;
-    const float step  = side * 0.24f;
-    const float d     = juce::jmax (2.6f, side * 0.115f);
-    const float cx = b.getCentreX(), cy = b.getCentreY();
-
-    auto pip = [&] (int col, int row)
-    {
-        const float x = cx + (float) (col - 1) * step - d * 0.5f;
-        const float y = cy + (float) (row - 1) * step - d * 0.5f;
-        g.setColour (tmTheme::metalLo().withAlpha (0.55f));
-        g.fillEllipse (x + 0.8f, y + 0.8f, d, d);
-        g.setColour (tmTheme::text());
-        g.fillEllipse (x, y, d, d);
-    };
-
-    juce::ignoreUnused (inset);
-
-    static const int patterns[6][9] =
-    {
-        { 0,0,0,  0,1,0,  0,0,0 },   // 1
-        { 1,0,0,  0,1,0,  0,0,1 },   // 2
-        { 1,0,0,  0,1,0,  0,0,1 },   // 3 is the same layout on a die
-        { 1,0,1,  0,0,0,  1,0,1 },   // 4
-        { 1,0,1,  0,1,0,  1,0,1 },   // 5
-        { 1,0,1,  1,0,1,  1,0,1 }    // 6
-    };
-
-    for (int i = 0; i < 9; ++i)
-        if (patterns[face - 1][i] != 0)
-            pip (i % 3, i / 3);
-}
-
 // Re-applies every explicit colour after the palette changes.
+// Right click over the About card switches the palette. The card closes on any
+// click, so the close that follows this one is suppressed in onClose.
+void TrePanEditor::mouseDown (const juce::MouseEvent& e)
+{
+    if (! e.mods.isPopupMenu())
+    {
+        suppressCloseOnce = false;
+        return;
+    }
+
+    if (e.eventComponent == &aboutCard || aboutCard.isParentOf (e.eventComponent))
+    {
+        suppressCloseOnce = true;
+        juce::ignoreUnused (tmTheme::toggleScheme());
+        lnf.refreshPalette();
+        refreshColours();
+        repaint();
+    }
+}
+
 void TrePanEditor::refreshColours()
 {
     titleButton.repaint();
@@ -524,7 +399,7 @@ void TrePanEditor::refreshColours()
         if (sec.view) sec.view->repaint();
     }
 
-    aboutCard.applyScheme();
+    aboutCard.repaint();
 
     // Every child picks up the new LookAndFeel colours on its next paint.
     for (auto* c : getChildren())
@@ -606,15 +481,33 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
     diceButton.onClick = [this] { diceButton.roll(); rollRandom(); };
 
     aboutCard.setVisible (false);
-    aboutCard.onClose = [this] { toggleAbout(); };
-    aboutCard.onSchemeToggle = [this]
+    aboutCard.onClose = [this]
     {
-        const bool original = tmTheme::toggleScheme();
-        lnf.refreshPalette();
-        refreshColours();
-        repaint();
-        juce::ignoreUnused (original);
+        // A right click switches the palette and must not also close the card.
+        if (suppressCloseOnce) { suppressCloseOnce = false; return; }
+        toggleAbout();
     };
+
+    // Only the identity belongs to the plugin: version, framework and the frame
+    // come from the library, the logo is the same drill the header draws.
+    {
+        surge::AboutCard::Info info;
+        info.name         = "TrePan";
+        info.version      = JucePlugin_VersionString;
+        info.author       = "Eoin Gairleog aka Omega9";
+        info.website      = "https://omega9.web.app";
+        info.websiteLabel = "omega9.web.app";
+
+        if (drillImage().isValid())
+            info.logo = drillImage();
+
+        aboutCard.setInfo (info);
+        aboutCard.addLine ("Vibes: GigaChat Reason");
+        aboutCard.addLink ("https://omega9.web.app", "https://omega9.web.app");
+    }
+
+    // Palette switch stays on the card: right click anywhere over it.
+    aboutCard.addMouseListener (this, true);
     addChildComponent (aboutCard);
 
     resetPhaseButton.onClick = [this] { processor.resetPhases(); };
@@ -872,7 +765,7 @@ void TrePanEditor::resized()
     if (aboutCard.isVisible())
     {
         const int w = juce::jmin (420, getWidth() - 60);
-        const int h = 292;
+        const int h = juce::jmin (aboutCard.preferredHeight(), getHeight() - 40);
         aboutCard.setBounds ((getWidth() - w) / 2, (getHeight() - h) / 2, w, h);
         aboutCard.toFront (false);
     }
