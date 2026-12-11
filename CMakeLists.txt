@@ -63,7 +63,7 @@ juce_add_plugin(TrePan
   NEEDS_MIDI_OUTPUT FALSE
   IS_MIDI_EFFECT FALSE
   EDITOR_WANTS_KEYBOARD_FOCUS FALSE
-  COPY_PLUGIN_AFTER_BUILD TRUE
+  COPY_PLUGIN_AFTER_BUILD FALSE
   PRODUCT_NAME "TrePan")
 
 # Logo art: the drill is cut out of the reference render at build time and
