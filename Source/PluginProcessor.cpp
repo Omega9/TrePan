@@ -10,8 +10,7 @@ using namespace tmod;
 namespace ids
 {
 static const juce::String bypass = "bypass";
-static const juce::String wet    = "wet";
-static const juce::String dry    = "dry";
+static const juce::String mix    = "mix";
 static const juce::String inGain = "inGain";
 static const juce::String outGain = "outGain";
 
@@ -82,8 +81,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout TrePanProcessor::createLayou
     juce::AudioProcessorValueTreeState::ParameterLayout l;
 
     addBool  (l, ids::bypass,  "Bypass", false);
-    addFloat (l, ids::wet,     "Wet",   { 0.0f, 100.0f, 1.0f }, 100.0f, "%");
-    addFloat (l, ids::dry,     "Dry",   { 0.0f, 100.0f, 1.0f }, 0.0f, "%");
+    addFloat (l, ids::mix,     "Mix",   { 0.0f, 100.0f, 1.0f }, 100.0f, "%");
     addFloat (l, ids::inGain,  "Input",  { -24.0f, 24.0f, 0.1f }, 0.0f, "dB");
     addFloat (l, ids::outGain, "Output", { -24.0f, 24.0f, 0.1f }, 0.0f, "dB");
 
@@ -129,7 +127,7 @@ TrePanProcessor::TrePanProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "PARAMS", createLayout())
+      apvts (*this, &undoManager, "PARAMS", createLayout())
 {
     for (auto& a : viewPhase) a.store (0.0f);
     for (auto& a : viewValue) a.store (0.0f);
@@ -276,8 +274,10 @@ void TrePanProcessor::applyParameters()
 
     gainIn  = juce::Decibels::decibelsToGain (getF (s, ids::inGain));
     gainOut = juce::Decibels::decibelsToGain (getF (s, ids::outGain));
-    wet     = juce::jlimit (0.0f, 1.0f, getF (s, ids::wet) * 0.01f);
-    dry     = juce::jlimit (0.0f, 1.0f, getF (s, ids::dry) * 0.01f);
+    // One control, two gains: Mix is the processed share, the dry signal is
+    // its complement, so the two can never be set to an inconsistent total.
+    wet     = juce::jlimit (0.0f, 1.0f, getF (s, ids::mix) * 0.01f);
+    dry     = 1.0f - wet;
 
     float edgeMs = getF (s, ids::edge);
     if (std::abs (edgeMs - lastEdgeMs) > 0.01f || edgeCoeff <= 0.0f)

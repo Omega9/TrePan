@@ -5,6 +5,16 @@
 #include <SurgeUI/LFOView.h>
 #include <SurgeUI/AboutCard.h>
 #include <SurgeUI/DiceButton.h>
+#include <SurgeUI/ABCompare.h>
+#include <SurgeUI/PresetBar.h>
+#include <SurgeUI/Presets.h>
+#include <SurgeUI/PresetCard.h>
+#include <SurgeUI/SettingsButton.h>
+#include <SurgeUI/SplitButton.h>
+#include <SurgeUI/CardOverlay.h>
+#include <SurgeUI/Logo.h>
+#include <SurgeUI/Defaults.h>
+#include <SurgeUI/HIG.h>
 #include <BinaryData.h>
 
 // =============================================================================
@@ -67,6 +77,7 @@ private:
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attach;
     };
 
+    void applyValueFormat (Dial&, const juce::String& id);
     void setupDial (Dial&, const juce::String& id, const juce::String& name, juce::Colour accent);
     void layoutDial (Dial&, juce::Rectangle<int>);
     void makeLabel (juce::Label&, const juce::String& text);
@@ -80,6 +91,13 @@ private:
     void mouseDown (const juce::MouseEvent&) override;
     bool suppressCloseOnce = false;
     void rollRandom();
+    void resetAllParameters();
+    void storeAbSlot();
+    void selectAbSlot (int slot);
+    void copyAbSlot();
+    void toggleCard (surge::CardOverlay& card);
+    void showPresetCard();
+    void hidePresetCard();
 
     void timerCallback() override;
 
@@ -95,47 +113,37 @@ private:
         return img;
     }
 
-    // One routine draws the drill and the wordmark, used by the header button
-    // and by the About card, so the two can never differ.
+    // The library's own display method, not a local variant: the mark is
+    // drawn by Logo::draw and the name by the same title font the About card
+    // uses. TrePan supplies its own drill and its own name, as every plugin
+    // does; how they are drawn is SurgeUI's decision.
     static void paintLogoBlock (juce::Graphics& g, juce::Rectangle<float> b,
                                 juce::Colour c, bool brightGlyph)
     {
-        // Plain left-to-right flow: glyph, one space, wordmark. Nothing is
-        // overlapped or shifted back, so the two simply sit side by side.
-        const auto font = juce::Font (juce::FontOptions ("DejaVu Serif",
-                                                         juce::jlimit (30.0f, 50.0f,
-                                                                       b.getHeight() * 0.72f),
-                                                         juce::Font::bold));
-
-        // Measured against the reference: the drill is roughly one text cap
-        // height wide, and the gap to the wordmark is about a third of it.
+        const auto& theme = surge::ThemeManager::get().getTheme();
         const juce::String word ("TrePan");
-        const float glyphH = juce::jlimit (30.0f, 62.0f, b.getHeight() * 0.95f);
-        const float aspect = drillImage().isValid()
-                               ? (float) drillImage().getWidth() / (float) juce::jmax (1, drillImage().getHeight())
-                               : 0.52f;
-        const float glyphW = glyphH * aspect;
-        const float space  = glyphH * 0.22f;
-        const float textW  = (float) juce::GlyphArrangement::getStringWidthInt (font, word);
 
-        // Left-aligned like the reference, not centred in the whole button.
-        const float totalW = glyphW + space + textW;
-        const float x0 = b.getX() + 2.0f;
+        // The same rule the About card uses: a square of the header glyph's
+        // size, so the mark is identical in both places.
+        const float side = juce::jlimit (28.0f, 48.0f,
+                                         (float) surge::HIG::titleHeight * 0.52f);
+        auto glyph = juce::Rectangle<float> (b.getX() + 2.0f,
+                                             b.getCentreY() - side * 0.5f,
+                                             side, side);
+        // The plugin's own mark, drawn once. The asset itself was normalised
+        // to fully opaque pixels, so the same single draw reads the same on
+        // the header and on the card; no stacked passes, no halo.
+        surge::Logo::draw (g, glyph, theme, drillImage());
 
-        auto glyph = juce::Rectangle<float> (x0, b.getCentreY() - glyphH * 0.5f, glyphW, glyphH);
+        const auto font = surge::Defaults::titleFontFor (surge::HIG::titleHeight, theme);
+        const float textW = (float) juce::GlyphArrangement::getStringWidthInt (font, word);
+        const float gap = side * 0.22f;
 
-        const auto& img = drillImage();
-        if (img.isValid())
-            g.drawImage (img, glyph, juce::RectanglePlacement::centred, false);
-        else
-            tmTheme::drawTrepanGlyph (g, glyph,
-                                      brightGlyph ? tmTheme::metalHi() : c.withAlpha (0.88f));
-
-        g.setColour (brightGlyph ? tmTheme::metalHi() : c);
+        g.setColour (brightGlyph ? theme.metalHi : c);
         g.setFont (font);
         g.drawText (word,
-                    juce::Rectangle<float> (x0 + glyphW + space,
-                                            b.getY(), textW + 4.0f, b.getHeight()),
+                    juce::Rectangle<float> (glyph.getRight() + gap, b.getY(),
+                                            textW + 4.0f, b.getHeight()),
                     juce::Justification::centredLeft, false);
     }
 
@@ -154,14 +162,59 @@ private:
 
     TitleButton titleButton;
 
-    // About card: the shared library card. TrePan supplies only its identity;
-    // the frame, logo, version and framework come from the library, so the
-    // three plugins cannot drift apart again.
-    surge::AboutCard aboutCard;
+    // About card: the shared library card. TrePan supplies only its identity
+    // and the routine that draws the mark; the frame, sizes and the body come
+    // from the library, so the three plugins cannot drift apart.
+    std::unique_ptr<surge::AboutCard> aboutCard;
 
     // Dice button: the shared library control. The gesture (left click rolls,
     // right click undoes) belongs to the library; the editor applies it.
     surge::DiceButton diceButton;
+
+    // Help and Settings reuse the library card frame; only their contents are
+    // TrePan's. Kept here, next to the other cards, so all overlays behave alike.
+    class TextCard final : public surge::CardOverlay
+    {
+    public:
+        TextCard (const juce::String& cardName, juce::String title, juce::String body)
+            : surge::CardOverlay (cardName), heading (std::move (title)), text (std::move (body)) {}
+        void layoutContent (juce::Rectangle<int> area) override { content = area; }
+        void paintContent (juce::Graphics&) override;
+    private:
+        juce::String heading, text;
+        juce::Rectangle<int> content;
+    };
+
+    class SettingsCard final : public surge::CardOverlay
+    {
+    public:
+        SettingsCard();
+        /** A theme picked here changes every widget the library owns; the
+            plugin owns the rest, so it must repaint its own palette too. */
+        std::function<void()> onThemeChanged;
+        void layoutContent (juce::Rectangle<int> area) override;
+        void applyTheme (const surge::Theme&) override;
+        void refreshThemes();
+    private:
+        juce::Label  themeLabel { {}, "Theme" };
+        juce::ComboBox themes;
+    };
+
+    // Header controls, in the order the SurgeUI header uses everywhere.
+    juce::TextButton resetAllButton { juce::CharPointer_UTF8 ("\xe2\x86\xba") };
+    std::unique_ptr<surge::SplitButton> undoRedo;
+    surge::ABCompare ab;
+    surge::SettingsButton settingsButton;
+    juce::TextButton helpButton { "?" };
+    std::unique_ptr<surge::PresetManager> presetManager;
+    std::unique_ptr<surge::PresetBar>     presetBar;
+    std::unique_ptr<surge::PresetCard>    presetCard;
+    std::unique_ptr<TextCard>             helpCard;
+    std::unique_ptr<SettingsCard>         settingsCard;
+
+    // A/B holds two complete parameter trees; the active one is the live APVTS.
+    juce::ValueTree abState[2];
+    int abSlot = 0;
     juce::TextButton   resetPhaseButton { "Reset Phase" };
     juce::ComboBox     retrigBox;
     juce::ComboBox     edgeBox;
@@ -196,7 +249,7 @@ private:
 
     std::array<Section, tmod::NumModules> sections;
 
-    Dial wet, dry, inGain, outGain;
+    Dial mix, inGain, outGain;
     std::unique_ptr<Dial> panLawDial;
     MeterView meter;
     StageView stage;

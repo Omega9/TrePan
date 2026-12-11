@@ -237,8 +237,7 @@ static juce::String tipFor (const juce::String& id)
         { "dopWave",      "Doppler LFO waveform" },
         { "dopSync",      "Free: speed in Hz. Beat: the Rate knob selects a musical division" },
         { "dopPan",       "Pan position of the moving source, -100...+100%" },
-        { "wet",          "Processed signal share, 0-100%" },
-        { "dry",          "Dry signal share in the mix, 0-100%" },
+        { "mix",          "Balance between the dry signal and the processed one, 0-100%" },
         { "inGain",       "Input gain, -24...+24 dB" },
         { "outGain",      "Output gain, -24...+24 dB" },
         { "resetOnPlay",  "Reset LFO phases when playback starts" },
@@ -247,6 +246,27 @@ static juce::String tipFor (const juce::String& id)
     };
     auto it = tips.find (id);
     return it == tips.end() ? juce::String() : it->second;
+}
+
+void TrePanEditor::applyValueFormat (Dial& d, const juce::String& id)
+{
+    auto* rp = processor.apvts.getParameter (id);
+    if (rp == nullptr) return;
+
+    // AudioParameterFloat prints an interval-less value as 3.6674092. Take the
+    // precision from the interval and keep the unit, so the box reads
+    // "3.67 Hz" instead of a machine float. Called again whenever a knob gets
+    // a fresh attachment (the Free/Beat switch rebuilds the rate one).
+    const float interval = rp->getNormalisableRange().interval;
+    const int   decimals = interval >= 1.0f ? 0 : (interval >= 0.1f ? 1 : 2);
+    const auto  unit     = rp->getLabel();
+    const auto  suffix   = unit.isNotEmpty() ? " " + unit : juce::String();
+
+    d.slider.textFromValueFunction = [decimals, suffix] (double v)
+    {
+        return juce::String (v, decimals) + suffix;
+    };
+    d.slider.updateText();
 }
 
 void TrePanEditor::setupDial (Dial& d, const juce::String& id,
@@ -262,12 +282,18 @@ void TrePanEditor::setupDial (Dial& d, const juce::String& id,
 
     d.slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
     d.slider.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 64, 15);
+    d.slider.setNumDecimalPlacesToDisplay (2);
     d.slider.setColour (juce::Slider::rotarySliderFillColourId, accent);
     d.slider.setPopupDisplayEnabled (true, false, this);
     addAndMakeVisible (d.slider);
 
     d.attach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (
         processor.apvts, id, d.slider);
+
+    // The attachment installs the parameter's own text function, which prints
+    // an interval-less float as 3.6674092. Ask the parameter for its text
+    // instead: it already knows the interval and the unit.
+    applyValueFormat (d, id);
 
     // Tooltips: what each knob does.
     const juce::String tip = tipFor (id);
@@ -316,6 +342,7 @@ void TrePanEditor::refreshRateLabel (int module)
             return tmod::divisionLabels[i];
         };
         s.rate.slider.onValueChange = [this, module] { commitRate (module); };
+        s.rate.slider.updateText();
         s.rate.label.setText ("Beat", juce::dontSendNotification);
     }
     else
@@ -325,10 +352,11 @@ void TrePanEditor::refreshRateLabel (int module)
         s.rate.slider.setRange (0.01, 20.0, 0.0);
         s.rate.slider.setSkewFactor (0.35f, false);
         s.rate.slider.setTextBoxStyle (juce::Slider::TextBoxBelow, true, 64, 15);
+        const juce::String rateId = module == tmod::Tremolo ? "tremRate"
+                                  : (module == tmod::AutoPan ? "panRate" : "dopRate");
         s.rate.attach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (
-            processor.apvts, module == tmod::Tremolo ? "tremRate"
-                                                     : (module == tmod::AutoPan ? "panRate" : "dopRate"),
-            s.rate.slider);
+            processor.apvts, rateId, s.rate.slider);
+        applyValueFormat (s.rate, rateId);
         s.rate.label.setText ("Hz", juce::dontSendNotification);
     }
     s.rate.slider.repaint();
@@ -359,6 +387,128 @@ void TrePanEditor::makeLabel (juce::Label& l, const juce::String& text)
     addAndMakeVisible (l);
 }
 
+// -----------------------------------------------------------------------------
+//  Help and Settings contents (the frames come from the library)
+// -----------------------------------------------------------------------------
+void TrePanEditor::TextCard::paintContent (juce::Graphics& g)
+{
+    const auto& t = surge::ThemeManager::get().getTheme();
+    auto area = content;
+
+    g.setColour (t.text);
+    g.setFont (t.font ("title", 38.0f, true));
+    g.drawText (heading, area.removeFromTop (52), juce::Justification::centredLeft, false);
+
+    area.removeFromTop (8);
+    g.setColour (t.textDim);
+    g.setFont (t.font ("body", 13.5f));
+    g.drawFittedText (text, area, juce::Justification::topLeft, 24, 1.0f);
+}
+
+TrePanEditor::SettingsCard::SettingsCard() : surge::CardOverlay ("Settings")
+{
+    addAndMakeVisible (themeLabel);
+    addAndMakeVisible (themes);
+    refreshThemes();
+
+    themes.onChange = [this]
+    {
+        const auto& list = surge::ThemeManager::get().getThemes();
+        const int i = themes.getSelectedItemIndex();
+        if (i >= 0 && i < list.size())
+        {
+            surge::ThemeManager::get().setThemeByName (list[i].name);
+            if (onThemeChanged) onThemeChanged();
+        }
+    };
+}
+
+void TrePanEditor::SettingsCard::refreshThemes()
+{
+    themes.clear (juce::dontSendNotification);
+    const auto& list = surge::ThemeManager::get().getThemes();
+    for (int i = 0; i < list.size(); ++i)
+        themes.addItem (list[i].name, i + 1);
+    for (int i = 0; i < list.size(); ++i)
+        if (list[i].name == surge::ThemeManager::get().getTheme().name)
+            themes.setSelectedItemIndex (i, juce::dontSendNotification);
+}
+
+void TrePanEditor::SettingsCard::applyTheme (const surge::Theme& t)
+{
+    surge::CardOverlay::applyTheme (t);
+    themeLabel.setColour (juce::Label::textColourId, t.text);
+}
+
+void TrePanEditor::SettingsCard::layoutContent (juce::Rectangle<int> area)
+{
+    auto row = area.removeFromTop (28);
+    themeLabel.setBounds (row.removeFromLeft (80));
+    themes.setBounds (row);
+}
+
+// -----------------------------------------------------------------------------
+//  Header actions
+// -----------------------------------------------------------------------------
+void TrePanEditor::resetAllParameters()
+{
+    for (auto* p : processor.getParameters())
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+            rp->setValueNotifyingHost (rp->getDefaultValue());
+}
+
+void TrePanEditor::storeAbSlot()
+{
+    abState[abSlot] = processor.apvts.copyState();
+}
+
+void TrePanEditor::selectAbSlot (int slot)
+{
+    if (slot == abSlot) return;
+
+    abState[abSlot] = processor.apvts.copyState();
+    if (abState[slot].isValid())
+        processor.apvts.replaceState (abState[slot].createCopy());
+
+    abSlot = slot;
+    ab.setActive (slot);
+}
+
+void TrePanEditor::copyAbSlot()
+{
+    abState[1 - abSlot] = processor.apvts.copyState();
+    ab.flashInactive();
+}
+
+// -----------------------------------------------------------------------------
+//  About
+// -----------------------------------------------------------------------------
+void TrePanEditor::showPresetCard()
+{
+    if (presetCard == nullptr) return;
+    presetCard->refresh();
+    presetCard->setVisible (true);
+    presetCard->toFront (false);
+    resized();
+}
+
+void TrePanEditor::hidePresetCard()
+{
+    if (presetCard != nullptr)
+        presetCard->setVisible (false);
+}
+
+void TrePanEditor::toggleCard (surge::CardOverlay& card)
+{
+    const bool show = ! card.isVisible();
+    card.setVisible (show);
+    if (show)
+    {
+        card.toFront (false);
+        resized();
+    }
+}
+
 // Re-applies every explicit colour after the palette changes.
 // Right click over the About card switches the palette. The card closes on any
 // click, so the close that follows this one is suppressed in onClose.
@@ -370,7 +520,8 @@ void TrePanEditor::mouseDown (const juce::MouseEvent& e)
         return;
     }
 
-    if (e.eventComponent == &aboutCard || aboutCard.isParentOf (e.eventComponent))
+    if (aboutCard != nullptr && (e.eventComponent == aboutCard.get()
+                                   || aboutCard->isParentOf (e.eventComponent)))
     {
         suppressCloseOnce = true;
         juce::ignoreUnused (tmTheme::toggleScheme());
@@ -399,7 +550,7 @@ void TrePanEditor::refreshColours()
         if (sec.view) sec.view->repaint();
     }
 
-    aboutCard.repaint();
+    if (aboutCard != nullptr) aboutCard->repaint();
 
     // Every child picks up the new LookAndFeel colours on its next paint.
     for (auto* c : getChildren())
@@ -408,9 +559,13 @@ void TrePanEditor::refreshColours()
 
 void TrePanEditor::toggleAbout()
 {
-    aboutCard.setVisible (! aboutCard.isVisible());
-    aboutCard.toFront (false);
-    resized();
+    if (aboutCard == nullptr) return;
+    if (aboutCard->isVisible()) { aboutCard->setVisible (false); return; }
+
+    // Same call Autophony uses: the library card places itself, at the
+    // template size, instead of hand-set bounds that squeezed the title.
+    aboutCard->showIn (*this, 460, 300);
+    aboutCard->toFront (true);
 }
 
 void TrePanEditor::rollRandom()
@@ -450,8 +605,7 @@ void TrePanEditor::rollRandom()
     setParam ("panLaw",    (rnd.nextFloat() - 0.5f) * 100.0f);
     setParam ("dopPan",    (rnd.nextFloat() - 0.5f) * 80.0f);
     setParam ("tremSpread", (float) rnd.nextInt (7) * 30.0f);
-    setParam ("wet", 100.0f);
-    setParam ("dry", 0.0f);
+    setParam ("mix", 100.0f);
 
     // Rate/Phase knobs re-read the mode after a Free/Beat switch.
     for (int m = 0; m < tmod::NumModules; ++m)
@@ -480,35 +634,125 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
     addAndMakeVisible (diceButton);
     diceButton.onClick = [this] { diceButton.roll(); rollRandom(); };
 
-    aboutCard.setVisible (false);
-    aboutCard.onClose = [this]
+    // --- Header: the full control set every SurgeUI plugin carries ----------
+    resetAllButton.setTitle ("Reset all parameters");
+    resetAllButton.setTooltip ("Reset all parameters to their defaults");
+    resetAllButton.onClick = [this] { resetAllParameters(); };
+    addAndMakeVisible (resetAllButton);
+
+    undoRedo = std::make_unique<surge::SplitButton> (juce::CharPointer_UTF8 ("\xe2\x86\xb6"),
+                                                     juce::CharPointer_UTF8 ("\xe2\x86\xb7"));
+    undoRedo->setTooltip ("Undo / redo parameter changes");
+    undoRedo->onLeft  = [this] { processor.undoManager.undo(); };
+    undoRedo->onRight = [this] { processor.undoManager.redo(); };
+    addAndMakeVisible (*undoRedo);
+
+    ab.setTooltip ("A/B compare: click A or B to switch, the arrow copies the active slot");
+    ab.onSelect = [this] (int slot) { selectAbSlot (slot); };
+    ab.onCopy   = [this] { copyAbSlot(); };
+    addAndMakeVisible (ab);
+
+    presetManager = std::make_unique<surge::PresetManager> (processor.apvts, "TrePan");
+    presetManager->setFactoryPresets ({
+        { "Init",       {} },
+        { "Tremolo",    { { "tremOn", 1.0f }, { "tremDepth", 70.0f }, { "tremRate", 5.0f } } },
+        { "Auto-Pan",   { { "panOn", 1.0f }, { "panDepth", 80.0f } } },
+        { "Doppler",    { { "dopOn", 1.0f } } },
+        { "Slow Sweep", { { "panOn", 1.0f }, { "panSync", 1.0f } } } });
+    presetManager->load (0);
+
+    // Same split as every SurgeUI plugin: the strip on the panel steps through
+    // sounds and opens the plate from its NAME; SAVE and export live on the
+    // plate, not duplicated in the strip.
+    presetBar = std::make_unique<surge::PresetBar> (*presetManager);
+    presetBar->setShowSaveExport (false);
+    presetBar->onNameClicked = [this] { showPresetCard(); };
+    addAndMakeVisible (*presetBar);
+
+    presetCard = std::make_unique<surge::PresetCard> (*presetManager);
+    addChildComponent (*presetCard);
+    presetCard->setVisible (false);   // addChildComponent leaves it visible
+    presetCard->onClose = [this] { hidePresetCard(); };
+    presetCard->onPresetChosen = [this] (int)
     {
-        // A right click switches the palette and must not also close the card.
-        if (suppressCloseOnce) { suppressCloseOnce = false; return; }
-        toggleAbout();
+        hidePresetCard();
+        if (presetBar != nullptr) presetBar->refresh();
+    };
+    presetCard->onSaveRequested = [this]
+    {
+        // The plate asks for the name itself; the list just needs re-reading.
+        if (presetBar != nullptr) presetBar->refresh();
     };
 
-    // Only the identity belongs to the plugin: version, framework and the frame
-    // come from the library, the logo is the same drill the header draws.
+    settingsButton.onClick = [this]
+    {
+        toggleCard (*settingsCard);
+        settingsButton.setCardOpen (settingsCard->isVisible());
+    };
+    addAndMakeVisible (settingsButton);
+
+    helpButton.setTooltip ("Controls and gestures");
+    helpButton.onClick = [this] { toggleCard (*helpCard); };
+    addAndMakeVisible (helpButton);
+
+    helpCard = std::make_unique<TextCard> ("Help", "Controls",
+        "Knob: drag up/down; double-click resets the value.\n"
+        "ON switches a module in; its strip and scope light up.\n"
+        "TIMING: Hz in Free, a musical division in Beat.\n"
+        "DICE: left click randomises, right click undoes the roll.\n"
+        "A/B: two complete settings, the arrow copies across.\n"
+        "Reset returns every parameter to its default.");
+    helpCard->onClose = [this] { helpCard->setVisible (false); };
+    addChildComponent (*helpCard);
+
+    settingsCard = std::make_unique<SettingsCard>();
+    settingsCard->onThemeChanged = [this]
+    {
+        // The library widgets follow ThemeManager themselves; the plugin's own
+        // drawing reads the cached tmTheme scheme and needs this nudge.
+        tmTheme::refreshScheme();
+        lnf.refreshPalette();
+        refreshColours();
+        repaint();
+    };
+    settingsCard->onClose = [this]
+    {
+        settingsCard->setVisible (false);
+        settingsButton.setCardOpen (false);
+    };
+    addChildComponent (*settingsCard);
+
     {
         surge::AboutCard::Info info;
         info.name         = "TrePan";
-        info.version      = JucePlugin_VersionString;
         info.author       = "Eoin Gairleog aka Omega9";
+        info.version      = JucePlugin_VersionString;
         info.website      = "https://omega9.web.app";
         info.websiteLabel = "omega9.web.app";
 
-        if (drillImage().isValid())
-            info.logo = drillImage();
+        // Шапка TrePan рисует знак и слово своей процедурой. Отдаём эту же
+        // процедуру карточке: в About знак не может выглядеть иначе и не
+        // зависит от того, векторный он или растровый.
+        info.brand = [] (juce::Graphics& g, juce::Rectangle<float> area)
+        {
+            paintLogoBlock (g, area, tmTheme::text(), false);
+        };
 
-        aboutCard.setInfo (info);
-        aboutCard.addLine ("Vibes: GigaChat Reason");
-        aboutCard.addLink ("https://omega9.web.app", "https://omega9.web.app");
+        aboutCard = std::make_unique<surge::AboutCard> (info);
+        aboutCard->addLink (info.websiteLabel, info.website);
+        aboutCard->onClose = [this]
+        {
+            // A right click switches the palette and must not also close the card.
+            if (suppressCloseOnce) { suppressCloseOnce = false; return; }
+            toggleAbout();
+        };
+        aboutCard->setVisible (false);
+
+        // Palette switch stays on the card: right click anywhere over it.
+        aboutCard->addMouseListener (this, true);
+        addChildComponent (*aboutCard);
     }
 
-    // Palette switch stays on the card: right click anywhere over it.
-    aboutCard.addMouseListener (this, true);
-    addChildComponent (aboutCard);
 
     resetPhaseButton.onClick = [this] { processor.resetPhases(); };
     resetPhaseButton.setTooltip ("Reset the LFO phases and restart the modulation cycle");
@@ -687,13 +931,13 @@ TrePanEditor::TrePanEditor (TrePanProcessor& p)
     }
 
     // --- Global parameters
-    setupDial (wet,    "wet",    "WET",    tmTheme::textDim());
-    setupDial (dry,    "dry",    "DRY",    tmTheme::textDim());
+    setupDial (mix,    "mix",    "MIX",    tmTheme::textDim());
     setupDial (inGain, "inGain", "IN",     tmTheme::textDim());
     setupDial (outGain,"outGain","OUT",    tmTheme::textDim());
 
     addAndMakeVisible (meter);
 
+    setOpaque (true);
     setResizable (true, true);
     setResizeLimits (900, 638, 1800, 1100);
 
@@ -757,18 +1001,43 @@ void TrePanEditor::resized()
     auto area = getLocalBounds();
 
     auto header = area.removeFromTop (76).reduced (12, 0);
-    titleButton.setBounds (header.removeFromLeft (380).reduced (0, 4));
-    // Dice button sits at the right edge of the header.
-    diceButton.setBounds (header.removeFromRight (50).withSizeKeepingCentre (42, 42));
+    titleButton.setBounds (header.removeFromLeft (300).reduced (0, 4));
+
+    // Presets sit next to the logo: the sound is the first thing a person
+    // looks for. The button cluster keeps the right edge.
+    if (presetBar != nullptr)
+    {
+        header.removeFromLeft (10);
+        presetBar->setBounds (header.removeFromLeft (340).withSizeKeepingCentre (340, 28));
+        header.removeFromLeft (10);
+    }
+
+    auto rightSide = header;
+    const int clusterGap = 6;
+    auto take = [&rightSide, clusterGap] (int w)
+    {
+        auto r = rightSide.removeFromRight (w);
+        rightSide.removeFromRight (clusterGap);
+        return r;
+    };
+
+    settingsButton.setBounds (take (30).withSizeKeepingCentre (28, 28));
+    helpButton.setBounds (take (30).withSizeKeepingCentre (28, 28));
+    diceButton.setBounds (take (30).withSizeKeepingCentre (28, 28));
+    if (undoRedo != nullptr)
+        undoRedo->setBounds (take (68).withSizeKeepingCentre (66, 28));
+    resetAllButton.setBounds (take (32).withSizeKeepingCentre (30, 28));
+    ab.setBounds (take (100).withSizeKeepingCentre (98, 28));
+
 
     // About card is centred and drawn above the other components.
-    if (aboutCard.isVisible())
-    {
-        const int w = juce::jmin (420, getWidth() - 60);
-        const int h = juce::jmin (aboutCard.preferredHeight(), getHeight() - 40);
-        aboutCard.setBounds ((getWidth() - w) / 2, (getHeight() - h) / 2, w, h);
-        aboutCard.toFront (false);
-    }
+    for (surge::CardOverlay* card : { static_cast<surge::CardOverlay*> (helpCard.get()),
+                                      static_cast<surge::CardOverlay*> (settingsCard.get()),
+                                      static_cast<surge::CardOverlay*> (presetCard.get()) })
+        if (card != nullptr && card->isVisible())
+            card->setBounds ((getWidth() - 420) / 2, (getHeight() - 260) / 2, 420, 260);
+
+
 
     area.removeFromTop (6);
 
@@ -887,8 +1156,7 @@ void TrePanEditor::resized()
         d.label.setBounds (r.removeFromTop (13));
         d.slider.setBounds (r);
     };
-    compact (wet,    bp.removeFromLeft (86));
-    compact (dry,    bp.removeFromLeft (86));
+    compact (mix,    bp.removeFromLeft (86));
     compact (inGain, bp.removeFromLeft (86));
     compact (outGain,bp.removeFromLeft (86));
 
@@ -930,6 +1198,12 @@ void TrePanEditor::timerCallback()
         lv.colour = s.accent;
         lv.title  = s.name;
         s.view->setLive (lv);
+    }
+
+    if (undoRedo != nullptr)
+    {
+        undoRedo->setLeftEnabled (processor.undoManager.canUndo());
+        undoRedo->setRightEnabled (processor.undoManager.canRedo());
     }
 
     meter.repaint();

@@ -93,13 +93,9 @@ inline void paintPlate (juce::Graphics& g, juce::Rectangle<float> r, float corne
     g.setColour (metalHi().withAlpha (0.06f));
     g.drawRoundedRectangle (r.reduced (1.5f), corner - 1.0f, 1.0f);
 
-    // Grime settling in the lower corners.
-    g.setColour (juce::Colours::black.withAlpha (0.10f));
-    g.fillEllipse (r.getX() - r.getWidth() * 0.18f, r.getBottom() - r.getHeight() * 0.42f,
-                   r.getWidth() * 0.55f, r.getHeight() * 0.50f);
-    g.setColour (juce::Colours::black.withAlpha (0.07f));
-    g.fillEllipse (r.getRight() - r.getWidth() * 0.42f, r.getBottom() - r.getHeight() * 0.30f,
-                   r.getWidth() * 0.50f, r.getHeight() * 0.38f);
+    // No grime blobs: on a light theme they read as stray circles rather than
+    // wear, and the panels are cleaner without them.
+
 }
 
 // The trepan: a short cylinder with saw teeth, a stem and a cap, engraved.

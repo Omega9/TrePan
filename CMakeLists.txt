@@ -57,7 +57,7 @@ juce_add_plugin(TrePan
   COMPANY_NAME "Omega9"
   PLUGIN_MANUFACTURER_CODE MtlT
   PLUGIN_CODE Trim
-  FORMATS VST3
+  FORMATS VST3 Standalone
   IS_SYNTH FALSE
   NEEDS_MIDI_INPUT FALSE
   NEEDS_MIDI_OUTPUT FALSE
@@ -99,3 +99,9 @@ target_link_libraries(TrePan PRIVATE
   juce::juce_recommended_config_flags
   juce::juce_recommended_lto_flags
   juce::juce_recommended_warning_flags)
+
+# Themes travel with the standalone during development, so the settings plate
+# lists the same set as the library demo. Installs ship the folder alongside.
+add_custom_command(TARGET TrePan_Standalone POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${SURGEUI_DIR}/themes" "$<TARGET_FILE_DIR:TrePan_Standalone>/themes")

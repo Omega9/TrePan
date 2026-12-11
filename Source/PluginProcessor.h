@@ -75,6 +75,9 @@ public:
     void setStateInformation (const void*, int) override;
 
     // --- Parameters ----------------------------------------------------------
+    // Undo history for parameter edits: the header's undo/redo buttons and
+    // APVTS write through it, so a change is one undo step, not per-mille.
+    juce::UndoManager undoManager { 200 };
     juce::AudioProcessorValueTreeState apvts;
 
     // --- GUI values published from the audio thread --------------------------
