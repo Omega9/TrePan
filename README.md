@@ -153,6 +153,21 @@ JUCE/                      fetched JUCE 9.0.6 (build/_deps)
   button (random usable settings), About card, resizable window,
   every parameter is automatable.
 
+## Parameters (34 JUCE + 4 from the VST3 wrapper)
+
+`createLayout()` declares 34 parameters; the host sees 38. The four extra ones
+(indices 34-37: `Bypass`, `Bypass`, `Wet`, `Delta`) are added by the VST3
+wrapper — they do not exist in the sources (the `Delta` string in the binary is
+harfbuzz data). Do not reorder or re-identify the 34 parameters: that would
+break automation and saved projects.
+
+## Edge Smoothing
+
+Range 1-200 ms, default 30 ms. The smoothing coefficient is capped at ~25 % of
+the LFO period, so fast LFOs keep their depth (at 20 Hz the period is 50 ms and
+the ceiling is ~12 ms). At Edge = 1 ms behaviour is unchanged — the
+"no smoothing" mode.
+
 Russian version of this document: `README.ru.md`.
 
 ## Verification

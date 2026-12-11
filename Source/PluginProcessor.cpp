@@ -279,11 +279,16 @@ void TrePanProcessor::applyParameters()
     wet     = juce::jlimit (0.0f, 1.0f, getF (s, ids::mix) * 0.01f);
     dry     = 1.0f - wet;
 
-    float edgeMs = getF (s, ids::edge);
+float edgeMs = getF (s, ids::edge);
     if (std::abs (edgeMs - lastEdgeMs) > 0.01f || edgeCoeff <= 0.0f)
     {
         lastEdgeMs = edgeMs;
-        edgeCoeff = 1.0f - (float) std::exp (-1.0 / std::max (1.0, (double) edgeMs * 0.001 * sampleRate));
+        // Cap the smoothing at ~25 % of the LFO period so fast LFOs keep their
+        // depth: at 20 Hz the period is 50 ms, so the ceiling is ~12 ms. The
+        // control still reads 1-200 ms; only the coefficient is clamped.
+        const float periodMs = snapTrem.rateHz > 0.0f ?1000.0f / snapTrem.rateHz : 200.0f;
+        const float cappedMs = juce::jmin (edgeMs, periodMs * 0.25f);
+        edgeCoeff = 1.0f - (float) std::exp (-1.0 / std::max (1.0, (double) cappedMs * 0.001 * sampleRate));
     }
 }
 
