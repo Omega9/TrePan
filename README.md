@@ -2,6 +2,9 @@
 
 A combined modulation effect for DAWs: Tremolo + Auto-Pan + Doppler.
 
+> **Beta.** TrePan is in beta: features, parameters and the project layout
+> may still change before 1.0. Back up sessions you care about.
+
 ![TrePan interface](docs/screenshot.webp)
 
 | Directory | Contents |
