@@ -30,7 +30,7 @@ else()
   FetchContent_MakeAvailable(JUCE)
 endif()
 
-# --- SurgeUI -----------------------------------------------------------------
+# --- SurgeUI ---
 # Shared UI library, taken as a sibling checkout so edits in it are picked up
 # on the next build. Override with -DSURGEUI_DIR=/path/to/SurgeUI.
 if (NOT DEFINED SURGEUI_DIR)
@@ -45,62 +45,12 @@ endif()
 
 message(STATUS "Using SurgeUI at ${SURGEUI_DIR}")
 
-# SurgeUI has its own CMakeLists that also adds JUCE and a demo app, which
-# cannot be nested into this project (duplicate juceaide target). Link its
-# sources directly instead, reusing the JUCE already configured here.
-set(SURGEUI_SOURCES
-  ${SURGEUI_DIR}/src/ValueFormat.cpp
-  ${SURGEUI_DIR}/src/Theme.cpp
-  ${SURGEUI_DIR}/src/ParameterBinder.cpp
-  ${SURGEUI_DIR}/src/Layout.cpp
-  ${SURGEUI_DIR}/src/StateStore.cpp
-  ${SURGEUI_DIR}/src/AnimatedKnob.cpp
-  ${SURGEUI_DIR}/src/SurgeLookAndFeel.cpp
-  ${SURGEUI_DIR}/src/PianoKeyboard.cpp
-  ${SURGEUI_DIR}/src/EqCurve.cpp
-  ${SURGEUI_DIR}/src/ModulePanel.cpp
-  ${SURGEUI_DIR}/src/Defaults.cpp
-  ${SURGEUI_DIR}/src/CardOverlay.cpp
-  ${SURGEUI_DIR}/src/DiceButton.cpp
-  ${SURGEUI_DIR}/src/ABCompare.cpp
-  ${SURGEUI_DIR}/src/SettingsButton.cpp
-  ${SURGEUI_DIR}/src/LayoutDefaults.cpp
-  ${SURGEUI_DIR}/src/LayoutStore.cpp
-  ${SURGEUI_DIR}/src/LayoutModel.cpp
-  ${SURGEUI_DIR}/src/LFOView.cpp)
-
-add_library(SurgeUI STATIC ${SURGEUI_SOURCES})
-
-# The plugin target links SurgeUI into a shared VST3, so its objects
-# must be position-independent.
-set_target_properties(SurgeUI PROPERTIES POSITION_INDEPENDENT_CODE ON)
-
-target_include_directories(SurgeUI PUBLIC ${SURGEUI_DIR}/include)
-
-# JUCE by header path only. Linking the juce module targets would add their
-# compilation units to this static library - including juce_gui_extra, which
-# needs GTK headers the plugin itself never compiles. The plugin target already
-# provides every module symbol, so headers plus the module defines are enough.
-target_include_directories(SurgeUI PUBLIC
-  ${JUCE_DIR}/modules
-  ${JUCE_DIR}/modules/juce_core
-  ${JUCE_DIR}/modules/juce_graphics
-  ${JUCE_DIR}/modules/juce_events
-  ${JUCE_DIR}/modules/juce_data_structures
-  ${JUCE_DIR}/modules/juce_gui_basics
-  ${JUCE_DIR}/modules/juce_audio_basics
-  ${JUCE_DIR}/modules/juce_audio_processors)
-target_compile_definitions(SurgeUI PRIVATE
-  JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1
-  JUCE_MODULE_AVAILABLE_juce_core=1
-  JUCE_MODULE_AVAILABLE_juce_events=1
-  JUCE_MODULE_AVAILABLE_juce_graphics=1
-  JUCE_MODULE_AVAILABLE_juce_data_structures=1
-  JUCE_MODULE_AVAILABLE_juce_gui_basics=1
-  JUCE_MODULE_AVAILABLE_juce_audio_basics=1
-  JUCE_MODULE_AVAILABLE_juce_audio_processors=1
-  JUCE_WEB_BROWSER=0
-  JUCE_USE_CURL=0)
+# Added as a subproject, not as a copied source list: SurgeUI's own CMakeLists
+# stays the single source of truth for its contents, so a component added or
+# renamed in the library needs no edit here. It reuses the JUCE configured
+# above (no second fetch, no duplicate juceaide target) and skips its demo.
+set(SURGEUI_BUILD_DEMO OFF CACHE BOOL "SurgeUI demo, unused by the plugin" FORCE)
+add_subdirectory("${SURGEUI_DIR}" SurgeUI)
 
 # --- Plugin -----------------------------------------------------------------
 juce_add_plugin(TrePan

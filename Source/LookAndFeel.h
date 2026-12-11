@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <SurgeUI/Theme.h>
 
 // Interface palette. Two schemes share one set of names so every drawing site
 // stays independent of which one is active; switch with tmTheme::setOriginal().
@@ -14,36 +15,14 @@ struct Scheme
     juce::Colour warn, metalHi, metalLo;
 };
 
-// Reference palette: warm charcoal, pewter and brass, bone-white lettering.
-inline const Scheme& agedScheme()
+// The palette is not TrePan's own any more: it is the SurgeUI theme, the
+// single source of appearance for every plugin. The names below only
+// translate library tokens into the local ones, so drawing code is untouched.
+inline Scheme schemeFromTheme (const surge::Theme& t)
 {
-    static const Scheme s
-    {
-        juce::Colour (0xff111110), juce::Colour (0xff1a1917),
-        juce::Colour (0xff242220), juce::Colour (0xff35322e),
-        juce::Colour (0xffd9d2c5), juce::Colour (0xff8d867a),
-        juce::Colour (0xffb9a06a), juce::Colour (0xff8d9899),
-        juce::Colour (0xff9a705c), juce::Colour (0xff9a705c),
-        juce::Colour (0xffb5543d), juce::Colour (0xffb6afa2),
-        juce::Colour (0xff0d0c0b)
-    };
-    return s;
-}
-
-// Original palette from 1.0: cold blue-grey with bright module accents.
-inline const Scheme& originalScheme()
-{
-    static const Scheme s
-    {
-        juce::Colour (0xff14161a), juce::Colour (0xff1b1e24),
-        juce::Colour (0xff23272f), juce::Colour (0xff2e343e),
-        juce::Colour (0xffe6eaf2), juce::Colour (0xff8b95a7),
-        juce::Colour (0xff4fe08a), juce::Colour (0xff4fb8f0),
-        juce::Colour (0xfff0b84f), juce::Colour (0xffe0a24a),
-        juce::Colour (0xffe85555), juce::Colour (0xffe6eaf2),
-        juce::Colour (0xff101216)
-    };
-    return s;
+    return Scheme { t.bg, t.panel, t.panelHi, t.stroke, t.text, t.textDim,
+                    t.trem, t.pan, t.dop, t.dop,
+                    t.warn, t.metalHi, t.metalLo };
 }
 
 inline bool& usingOriginal()
@@ -52,15 +31,29 @@ inline bool& usingOriginal()
     return original;
 }
 
-inline const Scheme& activeScheme()
+// Cached so paint calls do not rebuild the translation every frame; the cache
+// is refreshed whenever the active theme changes.
+inline Scheme& cachedScheme()
 {
-    return usingOriginal() ? originalScheme() : agedScheme();
+    static Scheme s = schemeFromTheme (surge::ThemeManager::get().getTheme());
+    return s;
 }
 
-// Switches the palette and reports the new state.
+inline void refreshScheme()
+{
+    cachedScheme() = schemeFromTheme (surge::ThemeManager::get().getTheme());
+}
+
+inline const Scheme& activeScheme() { return cachedScheme(); }
+
+// Switches the palette and reports the new state. The values live in the
+// library; the plugin only chooses between its themes.
 inline bool toggleScheme()
 {
     usingOriginal() = ! usingOriginal();
+    surge::ThemeManager::get().setTheme (usingOriginal() ? surge::Theme::originalTheme()
+                                                         : surge::Theme::defaultTheme());
+    refreshScheme();
     return usingOriginal();
 }
 
@@ -159,6 +152,7 @@ public:
     // Re-applies every colour from the active scheme.
     void refreshPalette()
     {
+        tmTheme::refreshScheme();
         setColour (juce::Slider::rotarySliderFillColourId,   tmTheme::text());
         setColour (juce::Slider::rotarySliderOutlineColourId, tmTheme::stroke());
         setColour (juce::Slider::thumbColourId,               tmTheme::text());
