@@ -56,6 +56,11 @@ slider34:0<0,1,0.01>Wet
 
 @init
 
+// ---- gfx plugin flag: REAPER only opens a gfx window when the plugin
+// declares itself a gfx plugin. Without this, @gfx 480 640 is ignored
+// and REAPER shows the native slider list (the screenshot).
+gfx_ext_flags = 1;
+
 // ---- gfx layout constants -------------------------------------------
 gfx_w = 480; gfx_h = 640;
 gfx_r = 0; gfx_g = 0; gfx_b = 0; gfx_a = 1;   // black background
