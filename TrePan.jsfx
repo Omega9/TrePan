@@ -92,10 +92,10 @@ function pan_gains(pos, law) (
   local(p = max(-1, min(1, pos)));
   law == 0 ? (
     local(a = (p + 1) * $pi / 4);
-    cos(a); sin(a)
+    _pgL = cos(a); _pgR = sin(a)
   ) : (
     local(g = 1 - abs(p) * law);
-    g * (1 - p); g * (1 + p)
+    _pgL = g * (1 - p); _pgR = g * (1 + p)
   )
 );
 
@@ -180,11 +180,11 @@ local(tl, tr, pl, pr, dl, dr);
 tl = 1 - trem_depth * trem_val * (1 - trem_width);
 tr = 1 - trem_depth * trem_val * (1 + trem_width);
 
-// Auto-Pan
+// Auto-Pan: position from LFO, then pan law -> returns via globals _pgL/_pgR
 local(pan_pos = pan_center + pan_depth * pan_val * pan_width);
 pan_gains(pan_pos, pan_law);
-pl = max(0, min(2, retval0));
-pr = max(0, min(2, retval1));
+pl = max(0, min(2, _pgL));
+pr = max(0, min(2, _pgR));
 
 // Doppler delay
 local(dop_delay_s = dop_center + dop_depth * dop_val * dop_width);
