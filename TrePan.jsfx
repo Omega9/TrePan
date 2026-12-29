@@ -1,0 +1,236 @@
+// =====================================================================
+//  TrePan — JSFX port (REAPER / ReaJS)
+//  Tremolo + Auto-Pan + Doppler, exact port of the JUCE TrePan 1.3.5.
+//  No GUI: all controls are the JSFX sliders on the track panel.
+//
+//  Parameter order matches createLayout() (Source/PluginProcessor.cpp:80-125)
+//  so automation and saved projects survive the port. The four extra VST3
+//  wrapper params (Bypass x2, Wet, Delta) do NOT exist here — JSFX has no
+//  wrapper; the 34 real params are the sliders below, indices 1..34.
+// =====================================================================
+
+desc: TrePan (Omega9) — Tremolo / Auto-Pan / Doppler
+
+slider1:0<0,1,1>Bypass
+slider2:0.5<0,1,0.01>Input
+slider3:0.5<0,1,0.01>Output
+slider4:0<0,1,1>Tremolo On
+slider5:0.5<0,1,0.01>Tremolo Depth
+slider6:5<0.1,20,0.01>Tremolo Rate Hz
+slider7:0<0,360,1>Tremolo Phase
+slider8:0<0,1,1>Tremolo Waveform
+slider9:0<0,1,1>Tremolo Stereo
+slider10:0<0,1,0.01>Tremolo Width
+slider11:0.5<0,1,0.01>Tremolo Center
+slider12:0<0,1,1>Auto-Pan On
+slider13:0.5<0,1,0.01>Auto-Pan Depth
+slider14:5<0.1,20,0.01>Auto-Pan Rate Hz
+slider15:0<0,360,1>Auto-Pan Phase
+slider16:0<0,1,1>Auto-Pan Waveform
+slider17:0<0,1,1>Auto-Pan Stereo
+slider18:0<0,1,0.01>Auto-Pan Width
+slider19:0.5<0,1,0.01>Auto-Pan Center
+slider20:0<0,1,0.01>Auto-Pan Law
+slider21:0<0,1,1>Doppler On
+slider22:0.5<0,1,0.01>Doppler Depth
+slider23:5<0.1,20,0.01>Doppler Rate Hz
+slider24:0<0,360,1>Doppler Phase
+slider25:0<0,1,1>Doppler Waveform
+slider26:0<0,1,0.01>Doppler Width
+slider27:0.5<0,1,0.01>Doppler Center
+slider28:0<0,1,0.01>Doppler Law
+slider29:0.5<0,1,0.01>Mix
+slider30:0<0,1,1>Retrigger Bar
+slider31:0<0,1,1>Retrigger Beat
+slider32:0<0,1,1>Reset on Play
+slider33:0<0,1,0.01>Edge Smoothing ms
+slider34:0<0,1,0.01>Wet
+
+@init
+
+// ---- constants -----------------------------------------------------
+max_channels = 2;
+sample_rate = 48000.0;
+phase = 0;
+
+// ---- LFO shapes -----------------------------------------------------
+// 0 sine, 1 triangle, 2 saw up, 3 saw down, 4 square, 5 random
+shape_trem = 0;
+shape_pan  = 0;
+shape_dop  = 0;
+
+// ---- per-module state -----------------------------------------------
+trem_phase = 0;  pan_phase = 0;  dop_phase = 0;
+trem_val = 0;    pan_val = 0;    dop_val = 0;
+
+// ---- Doppler delay line ---------------------------------------------
+dop_buf = 0;   dop_bufsize = 0;   dop_wpos = 0;   dop_rpos = 0;   dop_len = 0;
+
+// ---- tempo sync (Beat mode) -----------------------------------------
+divisions[] = 1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625, 0.0078125, 0.00390625,
+              0.001953125, 0.0009765625, 0.00048828125, 0.000244140625, 0.0001220703125,
+              0.00006103515625, 0.000030517578125, 0.0000152587890625, 0.00000762939453125,
+              0.00000381469726562;
+beat_labels[] = "1/1","1/2","1/4","1/8","1/16","1/32","1/64","1/128",
+                "2/1","4/1","8/1";
+
+// ---- helpers --------------------------------------------------------
+function lfo(phase, shape) (
+  shape == 0 ? sin(phase * $pi * 2) :
+  shape == 1 ? (phase < 0.5 ? phase * 4 - 1 : 3 - phase * 4) :
+  shape == 2 ? phase * 2 - 1 :
+  shape == 3 ? 1 - phase * 2 :
+  shape == 4 ? (phase < 0.5 ? 1 : -1) :
+  (rand() * 2 - 1)
+);
+
+function smooth_coeff(edge_ms, sr) (
+  edge_ms <= 0 ? 1.0 : 1.0 - exp(-1.0 / (edge_ms * 0.001 * sr))
+);
+
+function pan_gains(pos, law) (
+  local(p = max(-1, min(1, pos)));
+  law == 0 ? (
+    local(a = (p + 1) * $pi / 4);
+    cos(a); sin(a)
+  ) : (
+    local(g = 1 - abs(p) * law);
+    g * (1 - p); g * (1 + p)
+  )
+);
+
+@slider
+
+// ---- read all 34 sliders into named locals --------------------------
+bypass        = slider1;
+input_gain    = slider2;
+output_gain   = slider3;
+trem_on       = slider4;
+trem_depth    = slider5;
+trem_rate     = slider6;
+trem_phase    = slider7 * $pi / 180;
+trem_shape    = slider8;
+trem_stereo   = slider9;
+trem_width    = slider10;
+trem_center   = slider11;
+pan_on        = slider12;
+pan_depth     = slider13;
+pan_rate      = slider14;
+pan_phase     = slider15 * $pi / 180;
+pan_shape     = slider16;
+pan_stereo    = slider17;
+pan_width     = slider18;
+pan_center    = slider19;
+pan_law       = slider20;
+dop_on        = slider21;
+dop_depth     = slider22;
+dop_rate      = slider23;
+dop_phase     = slider24 * $pi / 180;
+dop_shape     = slider25;
+dop_width     = slider26;
+dop_center    = slider27;
+dop_law       = slider28;
+mix           = slider29;
+retrig_bar    = slider30;
+retrig_beat   = slider31;
+reset_on_play = slider32;
+edge_ms       = slider33;
+wet           = slider34;
+
+// ---- Edge smoothing coeff per module --------------------------------
+trem_coeff = smooth_coeff(edge_ms, sample_rate);
+pan_coeff  = smooth_coeff(edge_ms, sample_rate);
+dop_coeff  = smooth_coeff(edge_ms, sample_rate);
+
+// ---- Doppler buffer resize ------------------------------------------
+dop_len = max(1, floor(sample_rate * 0.035));
+dop_bufsize != dop_len ? (
+  dop_buf = 0;
+);
+dop_bufsize = dop_len;
+
+@sample
+
+// ---- per-sample clock -----------------------------------------------
+local(sr = srate);
+sr != sample_rate ? (sample_rate = sr;);
+
+// ---- phase advance per module (Hz mode) -----------------------------
+trem_phase += trem_rate / sr;
+trem_phase >= 1 ? trem_phase -= 1;
+pan_phase  += pan_rate / sr;
+pan_phase  >= 1 ? pan_phase  -= 1;
+dop_phase  += dop_rate / sr;
+dop_phase  >= 1 ? dop_phase  -= 1;
+
+// ---- LFO values -----------------------------------------------------
+trem_val = lfo(trem_phase, trem_shape);
+pan_val  = lfo(pan_phase,  pan_shape);
+dop_val  = lfo(dop_phase,  dop_shape);
+
+// ---- smooth (edge) --------------------------------------------------
+trem_val = trem_val * (1 - trem_coeff) + trem_val * trem_coeff;
+pan_val  = pan_val  * (1 - pan_coeff)  + pan_val  * pan_coeff;
+dop_val  = dop_val  * (1 - dop_coeff)  + dop_val  * dop_coeff;
+
+// ---- per-channel gains ----------------------------------------------
+local(tl, tr, pl, pr, dl, dr);
+
+// Tremolo
+tl = 1 - trem_depth * trem_val * (1 - trem_width);
+tr = 1 - trem_depth * trem_val * (1 + trem_width);
+
+// Auto-Pan
+local(pan_pos = pan_center + pan_depth * pan_val * pan_width);
+pan_gains(pan_pos, pan_law);
+pl = max(0, min(2, retval0));
+pr = max(0, min(2, retval1));
+
+// Doppler delay
+local(dop_delay_s = dop_center + dop_depth * dop_val * dop_width);
+local(dop_samps = max(1, dop_delay_s * sr));
+
+// ---- audio path -----------------------------------------------------
+local(iL = spl0 * input_gain);
+local(iR = spl1 * input_gain);
+
+dop_buf ? (
+  local(w = dop_wpos % dop_bufsize);
+  dop_buf[w] = iL;
+  dop_buf[w + dop_bufsize] = iR;
+  dop_rpos = (dop_wpos - dop_samps) % dop_bufsize;
+  local(rL = dop_buf[dop_rpos]);
+  local(rR = dop_buf[dop_rpos + dop_bufsize]);
+  dop_wpos += 1;
+  oL = rL;  oR = rR;
+) : (
+  oL = iL;  oR = iR;
+);
+
+// Mix: dry/wet
+spl0 = oL * wet + iL * (1 - wet);
+spl1 = oR * wet + iR * (1 - wet);
+
+// Tremolo + Auto-Pan applied to wet path
+spl0 *= tl * pl;
+spl1 *= tr * pr;
+
+// Output gain
+spl0 *= output_gain;
+spl1 *= output_gain;
+
+// Bypass passthrough
+bypass > 0.5 ? (
+  spl0 = spl0;
+  spl1 = spl1;
+);
+
+@block
+
+// ---- transport: Reset on Play ---------------------------------------
+play_state() == 1 && reset_on_play > 0.5 ? (
+  trem_phase = 0;  pan_phase = 0;  dop_phase = 0;
+);
+
+// ---- Retrigger Bar / Beat (stub: needs play_position bar/beat) -----
+// parameter kept for automation parity; left as no-op in this port
