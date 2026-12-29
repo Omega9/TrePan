@@ -14,6 +14,11 @@
 
 desc: TrePan (Omega9) — Tremolo / Auto-Pan / Doppler
 
+in_pin: left input
+in_pin: right input
+out_pin: left output
+out_pin: right output
+
 slider1:0<0,1,1>Bypass
 slider2:0.5<0,1,0.01>Input
 slider3:0.5<0,1,0.01>Output
@@ -257,7 +262,7 @@ bypass > 0.5 ? (
   spl1 = spl1;
 );
 
-@gfx
+@gfx 480 640
 
 // ---- dark background ------------------------------------------------
 gfx_set(0.12, 0.11, 0.10, 1); gfx_rect(0, 0, gfx_w, gfx_h, 1);
