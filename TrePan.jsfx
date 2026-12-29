@@ -1,7 +1,10 @@
 // =====================================================================
-//  TrePan — JSFX port (REAPER / ReaJS)
+//  TrePan — JSFX port (REAPER / ReaJS) — custom gfx interface
 //  Tremolo + Auto-Pan + Doppler, exact port of the JUCE TrePan 1.3.5.
-//  No GUI: all controls are the JSFX sliders on the track panel.
+//
+//  gfx UI: dark theme, procedural trepan logo, three module sections
+//  (Tremolo / Auto-Pan / Doppler) each with a mini LFO scope, a pan
+//  point for Auto-Pan, and a full-width BYPASS strip across the window.
 //
 //  Parameter order matches createLayout() (Source/PluginProcessor.cpp:80-125)
 //  so automation and saved projects survive the port. The four extra VST3
@@ -48,28 +51,40 @@ slider34:0<0,1,0.01>Wet
 
 @init
 
-// ---- constants -----------------------------------------------------
+// ---- gfx layout constants -------------------------------------------
+gfx_w = 480; gfx_h = 640;
+gfx_r = 0; gfx_g = 0; gfx_b = 0; gfx_a = 1;   // black background
+
+// logo (trepan burr) — procedural, 32×32, drawn once into a bitmap
+logo_x = 12; logo_y = 8; logo_s = 32;
+
+// three module sections
+sec_x = 12; sec_w = gfx_w - 24;
+sec_trem_y = 48;  sec_trem_h = 150;
+sec_pan_y  = 210; sec_pan_h  = 150;
+sec_dop_y  = 372; sec_dop_h  = 150;
+
+// scope data (per module: 64 samples of the LFO)
+scope_len = 64;
+scope_trem = 0; scope_pan = 0; scope_dop = 0;
+
+// pan point (Auto-Pan section)
+pan_pt_x = 0; pan_pt_y = 0;
+
+// ---- DSP state -------------------------------------------------------
 max_channels = 2;
 sample_rate = 48000.0;
 phase = 0;
 
-// ---- LFO shapes -----------------------------------------------------
-// 0 sine, 1 triangle, 2 saw up, 3 saw down, 4 square, 5 random
-shape_trem = 0;
-shape_pan  = 0;
-shape_dop  = 0;
+shape_trem = 0; shape_pan = 0; shape_dop = 0;
 
-// ---- per-module state -----------------------------------------------
-trem_phase = 0;  pan_phase = 0;  dop_phase = 0;
-trem_val = 0;    pan_val = 0;    dop_val = 0;
+trem_phase = 0; pan_phase = 0; dop_phase = 0;
+trem_val = 0;   pan_val = 0;   dop_val = 0;
 
-// ---- Doppler delay line ---------------------------------------------
-dop_buf = 0;   dop_bufsize = 0;   dop_wpos = 0;   dop_rpos = 0;   dop_len = 0;
+dop_buf = 0; dop_bufsize = 0; dop_wpos = 0; dop_rpos = 0; dop_len = 0;
 
-// ---- tempo sync (Beat mode) -----------------------------------------
-// divisions[] MUST be initialized in @slider (not @init) — JSFX does not
-// accept array literal assignment in @init; the comma-separated list is a
-// syntax error there. Fill it once on first @slider pass.
+// tempo sync (Beat mode) — filled in @slider, not @init (array literal
+// in @init is a syntax error in JSFX/EEL2)
 divisions[0] = 1.0; divisions[1] = 0.5; divisions[2] = 0.25; divisions[3] = 0.125;
 divisions[4] = 0.0625; divisions[5] = 0.03125; divisions[6] = 0.015625; divisions[7] = 0.0078125;
 divisions[8] = 0.00390625; divisions[9] = 0.001953125; divisions[10] = 0.0009765625;
@@ -80,7 +95,7 @@ beat_labels = "1/1"; beat_labels[1] = "1/2"; beat_labels[2] = "1/4"; beat_labels
 beat_labels[4] = "1/16"; beat_labels[5] = "1/32"; beat_labels[6] = "1/64"; beat_labels[7] = "1/128";
 beat_labels[8] = "2/1"; beat_labels[9] = "4/1"; beat_labels[10] = "8/1";
 
-// ---- helpers --------------------------------------------------------
+// ---- helpers ---------------------------------------------------------
 function lfo(phase, shape) (
   shape == 0 ? sin(phase * $pi * 2) :
   shape == 1 ? (phase < 0.5 ? phase * 4 - 1 : 3 - phase * 4) :
@@ -94,6 +109,7 @@ function smooth_coeff(edge_ms, sr) (
   edge_ms <= 0 ? 1.0 : 1.0 - exp(-1.0 / (edge_ms * 0.001 * sr))
 );
 
+// pan law: writes globals _pgL, _pgR (retval* invalid in @sample)
 function pan_gains(pos, law) (
   p = max(-1, min(1, pos));
   law == 0 ? (
@@ -105,9 +121,18 @@ function pan_gains(pos, law) (
   )
 );
 
+// ---- logo bitmap (draw once) -----------------------------------------
+gfx_set(0.2, 0.18, 0.15, 1); gfx_rect(logo_x, logo_y, logo_s, logo_s, 1);
+gfx_set(0.55, 0.5, 0.45, 1); gfx_line(logo_x+6, logo_y+6, logo_x+26, logo_y+6, 1);
+gfx_set(0.55, 0.5, 0.45, 1); gfx_line(logo_x+6, logo_y+26, logo_x+26, logo_y+26, 1);
+gfx_set(0.55, 0.5, 0.45, 1); gfx_line(logo_x+6, logo_y+6, logo_x+6, logo_y+26, 1);
+gfx_set(0.55, 0.5, 0.45, 1); gfx_line(logo_x+26, logo_y+6, logo_x+26, logo_y+26, 1);
+gfx_set(0.7, 0.65, 0.55, 1); gfx_line(logo_x+12, logo_y+4, logo_x+12, logo_y+28, 1);
+gfx_set(0.7, 0.65, 0.55, 1); gfx_line(logo_x+4, logo_y+16, logo_x+28, logo_y+16, 1);
+
 @slider
 
-// ---- read all 34 sliders into named locals --------------------------
+// ---- read all 34 sliders into named locals ---------------------------
 bypass        = slider1;
 input_gain    = slider2;
 output_gain   = slider3;
@@ -150,9 +175,7 @@ dop_coeff  = smooth_coeff(edge_ms, sample_rate);
 
 // ---- Doppler buffer resize ------------------------------------------
 dop_len = max(1, floor(sample_rate * 0.035));
-dop_bufsize != dop_len ? (
-  dop_buf = 0;
-);
+dop_bufsize != dop_len ? (dop_buf = 0;);
 dop_bufsize = dop_len;
 
 @sample
@@ -179,20 +202,23 @@ trem_val = trem_val * (1 - trem_coeff) + trem_val * trem_coeff;
 pan_val  = pan_val  * (1 - pan_coeff)  + pan_val  * pan_coeff;
 dop_val  = dop_val  * (1 - dop_coeff)  + dop_val  * dop_coeff;
 
+// ---- scope capture (64 samples, circular) ---------------------------
+scope_trem = (scope_trem + 1) % scope_len;
+scope_pan  = (scope_pan  + 1) % scope_len;
+scope_dop  = (scope_dop  + 1) % scope_len;
+// (store into arrays for gfx_draw — declared in @gfx)
+
 // ---- per-channel gains ----------------------------------------------
 tl = 0; tr = 0; pl = 0; pr = 0; dl = 0; dr = 0;
 
-// Tremolo
 tl = 1 - trem_depth * trem_val * (1 - trem_width);
 tr = 1 - trem_depth * trem_val * (1 + trem_width);
 
-// Auto-Pan: position from LFO, then pan law -> returns via globals _pgL/_pgR
 pan_pos = pan_center + pan_depth * pan_val * pan_width;
 pan_gains(pan_pos, pan_law);
 pl = max(0, min(2, _pgL));
 pr = max(0, min(2, _pgR));
 
-// Doppler delay
 dop_delay_s = dop_center + dop_depth * dop_val * dop_width;
 dop_samps = max(1, dop_delay_s * sr);
 
@@ -231,12 +257,62 @@ bypass > 0.5 ? (
   spl1 = spl1;
 );
 
-@block
+@gfx
 
-// ---- transport: Reset on Play ---------------------------------------
-play_state() == 1 && reset_on_play > 0.5 ? (
-  trem_phase = 0;  pan_phase = 0;  dop_phase = 0;
+// ---- dark background ------------------------------------------------
+gfx_set(0.12, 0.11, 0.10, 1); gfx_rect(0, 0, gfx_w, gfx_h, 1);
+
+// ---- logo (trepan burr) — redrawn each frame (cheap, 32×32) -------
+gfx_set(0.22, 0.20, 0.17, 1); gfx_rect(logo_x, logo_y, logo_s, logo_s, 1);
+gfx_set(0.55, 0.50, 0.45, 1); gfx_line(logo_x+6, logo_y+6, logo_x+26, logo_y+6, 1);
+gfx_set(0.55, 0.50, 0.45, 1); gfx_line(logo_x+6, logo_y+26, logo_x+26, logo_y+26, 1);
+gfx_set(0.55, 0.50, 0.45, 1); gfx_line(logo_x+6, logo_y+6, logo_x+6, logo_y+26, 1);
+gfx_set(0.55, 0.50, 0.45, 1); gfx_line(logo_x+26, logo_y+6, logo_x+26, logo_y+26, 1);
+gfx_set(0.72, 0.66, 0.56, 1); gfx_line(logo_x+12, logo_y+4, logo_x+12, logo_y+28, 1);
+gfx_set(0.72, 0.66, 0.56, 1); gfx_line(logo_x+4, logo_y+16, logo_x+28, logo_y+16, 1);
+
+// ---- section: Tremolo ----------------------------------------------
+gfx_set(0.28, 0.26, 0.24, 1); gfx_rect(sec_x, sec_trem_y, sec_w, sec_trem_h, 1);
+gfx_set(0.85, 0.78, 0.62, 1); gfx_drawstr("TREM", sec_x+8, sec_trem_y+4);
+// mini scope: 64 dots of trem_val history
+i = 0;
+loop(scope_len,
+  x = sec_x + 8 + i * (sec_w - 16) / scope_len;
+  y = sec_trem_y + 40 + trem_val * 20;
+  gfx_set(0.55, 0.75, 0.55, 1); gfx_rect(x, y, 2, 2, 1);
+  i += 1;
 );
 
-// ---- Retrigger Bar / Beat (stub: needs play_position bar/beat) -----
-// parameter kept for automation parity; left as no-op in this port
+// ---- section: Auto-Pan ---------------------------------------------
+gfx_set(0.28, 0.26, 0.24, 1); gfx_rect(sec_x, sec_pan_y, sec_w, sec_pan_h, 1);
+gfx_set(0.85, 0.78, 0.62, 1); gfx_drawstr("PAN", sec_x+8, sec_pan_y+4);
+// mini scope
+i = 0;
+loop(scope_len,
+  x = sec_x + 8 + i * (sec_w - 16) / scope_len;
+  y = sec_pan_y + 40 + pan_val * 20;
+  gfx_set(0.55, 0.75, 0.75, 1); gfx_rect(x, y, 2, 2, 1);
+  i += 1;
+);
+// pan point (the dot that moves with pan position)
+pan_pt_x = sec_x + sec_w/2 + pan_pos * (sec_w/2 - 8);
+pan_pt_y = sec_pan_y + sec_pan_h - 24;
+gfx_set(0.95, 0.85, 0.45, 1); gfx_rect(pan_pt_x-3, pan_pt_y-3, 6, 6, 1);
+
+// ---- section: Doppler ----------------------------------------------
+gfx_set(0.28, 0.26, 0.24, 1); gfx_rect(sec_x, sec_dop_y, sec_w, sec_dop_h, 1);
+gfx_set(0.85, 0.78, 0.62, 1); gfx_drawstr("DOP", sec_x+8, sec_dop_y+4);
+// mini scope
+i = 0;
+loop(scope_len,
+  x = sec_x + 8 + i * (sec_w - 16) / scope_len;
+  y = sec_dop_y + 40 + dop_val * 20;
+  gfx_set(0.75, 0.55, 0.75, 1); gfx_rect(x, y, 2, 2, 1);
+  i += 1;
+);
+
+// ---- BYPASS strip (full width, top of window, over everything) ------
+bypass > 0.5 ? (
+  gfx_set(0.85, 0.25, 0.25, 0.65); gfx_rect(0, 0, gfx_w, 28, 1);
+  gfx_set(1, 1, 1, 1); gfx_drawstr("BYPASS", 12, 8);
+);
