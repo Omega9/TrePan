@@ -95,12 +95,12 @@ function smooth_coeff(edge_ms, sr) (
 );
 
 function pan_gains(pos, law) (
-  local(p = max(-1, min(1, pos)));
+  p = max(-1, min(1, pos));
   law == 0 ? (
-    local(a = (p + 1) * $pi / 4);
+    a = (p + 1) * $pi / 4;
     _pgL = cos(a); _pgR = sin(a)
   ) : (
-    local(g = 1 - abs(p) * law);
+    g = 1 - abs(p) * law;
     _pgL = g * (1 - p); _pgR = g * (1 + p)
   )
 );
@@ -158,7 +158,7 @@ dop_bufsize = dop_len;
 @sample
 
 // ---- per-sample clock -----------------------------------------------
-local(sr = srate);
+sr = srate;
 sr != sample_rate ? (sample_rate = sr;);
 
 // ---- phase advance per module (Hz mode) -----------------------------
@@ -180,33 +180,33 @@ pan_val  = pan_val  * (1 - pan_coeff)  + pan_val  * pan_coeff;
 dop_val  = dop_val  * (1 - dop_coeff)  + dop_val  * dop_coeff;
 
 // ---- per-channel gains ----------------------------------------------
-local(tl, tr, pl, pr, dl, dr);
+tl = 0; tr = 0; pl = 0; pr = 0; dl = 0; dr = 0;
 
 // Tremolo
 tl = 1 - trem_depth * trem_val * (1 - trem_width);
 tr = 1 - trem_depth * trem_val * (1 + trem_width);
 
 // Auto-Pan: position from LFO, then pan law -> returns via globals _pgL/_pgR
-local(pan_pos = pan_center + pan_depth * pan_val * pan_width);
+pan_pos = pan_center + pan_depth * pan_val * pan_width;
 pan_gains(pan_pos, pan_law);
 pl = max(0, min(2, _pgL));
 pr = max(0, min(2, _pgR));
 
 // Doppler delay
-local(dop_delay_s = dop_center + dop_depth * dop_val * dop_width);
-local(dop_samps = max(1, dop_delay_s * sr));
+dop_delay_s = dop_center + dop_depth * dop_val * dop_width;
+dop_samps = max(1, dop_delay_s * sr);
 
 // ---- audio path -----------------------------------------------------
-local(iL = spl0 * input_gain);
-local(iR = spl1 * input_gain);
+iL = spl0 * input_gain;
+iR = spl1 * input_gain;
 
 dop_buf ? (
-  local(w = dop_wpos % dop_bufsize);
+  w = dop_wpos % dop_bufsize;
   dop_buf[w] = iL;
   dop_buf[w + dop_bufsize] = iR;
   dop_rpos = (dop_wpos - dop_samps) % dop_bufsize;
-  local(rL = dop_buf[dop_rpos]);
-  local(rR = dop_buf[dop_rpos + dop_bufsize]);
+  rL = dop_buf[dop_rpos];
+  rR = dop_buf[dop_rpos + dop_bufsize];
   dop_wpos += 1;
   oL = rL;  oR = rR;
 ) : (
