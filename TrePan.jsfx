@@ -185,22 +185,22 @@ dop_coeff  = smooth_coeff(edge_ms, sample_rate);
 
 // ---- Doppler buffer resize ------------------------------------------
 dop_len = max(1, floor(sample_rate * 0.035));
-dop_bufsize != dop_len ? (dop_buf = 0;);
+if (dop_bufsize != dop_len) (dop_buf = 0);
 dop_bufsize = dop_len;
 
 @sample
 
 // ---- per-sample clock -----------------------------------------------
 sr = srate;
-sr != sample_rate ? (sample_rate = sr;);
+if (sr != sample_rate) (sample_rate = sr);
 
 // ---- phase advance per module (Hz mode) -----------------------------
 trem_phase += trem_rate / sr;
-trem_phase >= 1 ? trem_phase -= 1;
+if (trem_phase >= 1) trem_phase -= 1;
 pan_phase  += pan_rate / sr;
-pan_phase  >= 1 ? pan_phase  -= 1;
+if (pan_phase  >= 1) pan_phase  -= 1;
 dop_phase  += dop_rate / sr;
-dop_phase  >= 1 ? dop_phase  -= 1;
+if (dop_phase  >= 1) dop_phase  -= 1;
 
 // ---- LFO values -----------------------------------------------------
 trem_val = lfo(trem_phase, trem_shape);
@@ -283,7 +283,7 @@ gfx_set(0.72, 0.66, 0.56, 1); gfx_line(logo_x+4, logo_y+16, logo_x+28, logo_y+16
 
 // ---- section: Tremolo ----------------------------------------------
 gfx_set(0.28, 0.26, 0.24, 1); gfx_rect(sec_x, sec_trem_y, sec_w, sec_trem_h, 1);
-gfx_set(0.85, 0.78, 0.62, 1); gfx_drawstr("TREM", sec_x+8, sec_trem_y+4);
+gfx_set(0.85, 0.78, 0.62, 1); gfx_printf("TREM", sec_x+8, sec_trem_y+4);
 // mini scope: 64 dots of trem_val history
 i = 0;
 loop(scope_len,
@@ -295,7 +295,7 @@ loop(scope_len,
 
 // ---- section: Auto-Pan ---------------------------------------------
 gfx_set(0.28, 0.26, 0.24, 1); gfx_rect(sec_x, sec_pan_y, sec_w, sec_pan_h, 1);
-gfx_set(0.85, 0.78, 0.62, 1); gfx_drawstr("PAN", sec_x+8, sec_pan_y+4);
+gfx_set(0.85, 0.78, 0.62, 1); gfx_printf("PAN", sec_x+8, sec_pan_y+4);
 // mini scope
 i = 0;
 loop(scope_len,
@@ -311,7 +311,7 @@ gfx_set(0.95, 0.85, 0.45, 1); gfx_rect(pan_pt_x-3, pan_pt_y-3, 6, 6, 1);
 
 // ---- section: Doppler ----------------------------------------------
 gfx_set(0.28, 0.26, 0.24, 1); gfx_rect(sec_x, sec_dop_y, sec_w, sec_dop_h, 1);
-gfx_set(0.85, 0.78, 0.62, 1); gfx_drawstr("DOP", sec_x+8, sec_dop_y+4);
+gfx_set(0.85, 0.78, 0.62, 1); gfx_printf("DOP", sec_x+8, sec_dop_y+4);
 // mini scope
 i = 0;
 loop(scope_len,
@@ -324,5 +324,5 @@ loop(scope_len,
 // ---- BYPASS strip (full width, top of window, over everything) ------
 bypass > 0.5 ? (
   gfx_set(0.85, 0.25, 0.25, 0.65); gfx_rect(0, 0, gfx_w, 28, 1);
-  gfx_set(1, 1, 1, 1); gfx_drawstr("BYPASS", 12, 8);
+  gfx_set(1, 1, 1, 1); gfx_printf("BYPASS", 12, 8);
 );
