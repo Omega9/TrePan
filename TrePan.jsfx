@@ -67,12 +67,18 @@ trem_val = 0;    pan_val = 0;    dop_val = 0;
 dop_buf = 0;   dop_bufsize = 0;   dop_wpos = 0;   dop_rpos = 0;   dop_len = 0;
 
 // ---- tempo sync (Beat mode) -----------------------------------------
-divisions[] = 1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125, 0.015625, 0.0078125, 0.00390625,
-              0.001953125, 0.0009765625, 0.00048828125, 0.000244140625, 0.0001220703125,
-              0.00006103515625, 0.000030517578125, 0.0000152587890625, 0.00000762939453125,
-              0.00000381469726562;
-beat_labels[] = "1/1","1/2","1/4","1/8","1/16","1/32","1/64","1/128",
-                "2/1","4/1","8/1";
+// divisions[] MUST be initialized in @slider (not @init) — JSFX does not
+// accept array literal assignment in @init; the comma-separated list is a
+// syntax error there. Fill it once on first @slider pass.
+divisions[0] = 1.0; divisions[1] = 0.5; divisions[2] = 0.25; divisions[3] = 0.125;
+divisions[4] = 0.0625; divisions[5] = 0.03125; divisions[6] = 0.015625; divisions[7] = 0.0078125;
+divisions[8] = 0.00390625; divisions[9] = 0.001953125; divisions[10] = 0.0009765625;
+divisions[11] = 0.00048828125; divisions[12] = 0.000244140625; divisions[13] = 0.0001220703125;
+divisions[14] = 0.00006103515625; divisions[15] = 0.000030517578125; divisions[16] = 0.0000152587890625;
+divisions[17] = 0.00000762939453125; divisions[18] = 0.00000381469726562;
+beat_labels = "1/1"; beat_labels[1] = "1/2"; beat_labels[2] = "1/4"; beat_labels[3] = "1/8";
+beat_labels[4] = "1/16"; beat_labels[5] = "1/32"; beat_labels[6] = "1/64"; beat_labels[7] = "1/128";
+beat_labels[8] = "2/1"; beat_labels[9] = "4/1"; beat_labels[10] = "8/1";
 
 // ---- helpers --------------------------------------------------------
 function lfo(phase, shape) (
