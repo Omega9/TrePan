@@ -185,22 +185,22 @@ dop_coeff  = smooth_coeff(edge_ms, sample_rate);
 
 // ---- Doppler buffer resize ------------------------------------------
 dop_len = max(1, floor(sample_rate * 0.035));
-if (dop_bufsize != dop_len) dop_buf = 0;
+if (dop_bufsize != dop_len) { dop_buf = 0; }
 dop_bufsize = dop_len;
 
 @sample
 
 // ---- per-sample clock -----------------------------------------------
 sr = srate;
-if (sr != sample_rate) sample_rate = sr;
+if (sr != sample_rate) { sample_rate = sr; }
 
 // ---- phase advance per module (Hz mode) -----------------------------
 trem_phase += trem_rate / sr;
-if (trem_phase >= 1) trem_phase -= 1;
+if (trem_phase >= 1) { trem_phase -= 1; }
 pan_phase  += pan_rate / sr;
-if (pan_phase  >= 1) pan_phase  -= 1;
+if (pan_phase  >= 1) { pan_phase  -= 1; }
 dop_phase  += dop_rate / sr;
-if (dop_phase  >= 1) dop_phase  -= 1;
+if (dop_phase  >= 1) { dop_phase  -= 1; }
 
 // ---- LFO values -----------------------------------------------------
 trem_val = lfo(trem_phase, trem_shape);
